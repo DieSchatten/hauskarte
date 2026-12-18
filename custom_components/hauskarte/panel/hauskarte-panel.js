@@ -177,6 +177,29 @@ const TEXT = {
     addRoom: "+ Raum",
     addFloor: "+ Etage",
     saved: "Gespeichert",
+    sp: {
+      info: "Was der Sprachassistent hört: Stimmungen je Raum und Namen, die er leicht verwechselt. Nichts ändert sich von selbst – jede Korrektur ist ein Klick und lässt sich rückgängig machen.",
+      moods: "Stimmungen",
+      moodsInfo: "Lichtstimmungen und Szenen, nach Raum. Hat jeder Raum einer Raumgruppe dieselbe Stimmung, steht sie einmal bei der Gruppe. Angehakte stehen in der Hausbeschreibung. Weitere Namen gelten für alle Szenen dieser Stimmung.",
+      assistTip: "Für den Assistenten (steht in der Hausbeschreibung)",
+      moodPh: "weitere Namen, mit Komma getrennt – z. B. Kochlicht",
+      scenes: (n) => (n === 1 ? "1 Szene" : `${n} Szenen`),
+      noMoods: "Keine Szenen gefunden.",
+      noRoom: "Ohne Raum",
+      typos: "Tippfehler",
+      typosInfo: "Ein Wort, das sonst im Haus anders geschrieben wird, oder ein doppeltes Wort. Die Spracherkennung schreibt die übliche Form – der Name passt dann nicht.",
+      similar: "Klingt ähnlich",
+      similarInfo: "Zwei Namen im selben Raum (oder zwei Räume), die sich beim Sprechen kaum unterscheiden. Umbenennen oder so lassen.",
+      noAlias: "Ohne weiteren Namen",
+      noAliasInfo: "Steuerbare Funktionen ohne Alias. Ein zweiter, gesprochener Name hilft, wenn der eigentliche lang oder technisch ist.",
+      fix: "Korrigieren",
+      ok: "Passt so",
+      take: (a) => `+ ${a}`,
+      none: "Nichts gefunden.",
+      room: "Raum",
+      floor: "Etage",
+      alias: "weiterer Name",
+    },
     onMapShort: "auf der Karte",
     twinsVia: (list) => `auch über: ${list}`,
     silent: "meldet nichts",
@@ -223,6 +246,7 @@ const TEXT = {
       subs: {
         devices: "Geräte",
         functions: "Funktionen",
+        speech: "Sprache",
         duplicates: "Dubletten",
         orphans: "Verwaist",
         history: "Verlauf",
@@ -602,6 +626,29 @@ const TEXT = {
     addRoom: "+ Room",
     addFloor: "+ Floor",
     saved: "Saved",
+    sp: {
+      info: "What the voice assistant hears: moods per room and names it easily mixes up. Nothing changes by itself – every correction is one click and can be undone.",
+      moods: "Moods",
+      moodsInfo: "Light moods and scenes by room. When every room of a room group has the same mood, it is listed once for the group. Ticked ones are in the house description. More names apply to all scenes of the mood.",
+      assistTip: "For the assistant (in the house description)",
+      moodPh: "more names, separated by commas – e.g. cooking light",
+      scenes: (n) => (n === 1 ? "1 scene" : `${n} scenes`),
+      noMoods: "No scenes found.",
+      noRoom: "No room",
+      typos: "Typos",
+      typosInfo: "A word written differently elsewhere in the house, or a doubled word. Speech recognition writes the usual form – then the name does not match.",
+      similar: "Sounds alike",
+      similarInfo: "Two names in the same room (or two rooms) that hardly differ when spoken. Rename or leave as is.",
+      noAlias: "Without another name",
+      noAliasInfo: "Functions to control without an alias. A second, spoken name helps when the real one is long or technical.",
+      fix: "Correct",
+      ok: "Fine as is",
+      take: (a) => `+ ${a}`,
+      none: "Nothing found.",
+      room: "Room",
+      floor: "Floor",
+      alias: "alias",
+    },
     onMapShort: "on the map",
     twinsVia: (list) => `also via: ${list}`,
     silent: "reports nothing",
@@ -648,6 +695,7 @@ const TEXT = {
       subs: {
         devices: "Devices",
         functions: "Functions",
+        speech: "Speech",
         duplicates: "Duplicates",
         orphans: "Orphaned",
         history: "History",
@@ -854,7 +902,7 @@ const TEXT = {
 };
 
 // Set by the release script together with manifest.json; compared with the server to spot a stale page.
-const PANEL_VERSION = "0.16.4";
+const PANEL_VERSION = "0.17.0";
 
 const KIND_ICON = {
   light: "💡", shading: "⛱️", window: "🪟", door: "🚪", socket: "🔌", switch: "🔘", heating: "🌡️", fan: "🌀",
@@ -924,6 +972,7 @@ const ICON = {
   map: ["map-outline", "🗺"], archive: ["archive-outline", "📦"], removed: ["delete-outline", "🗑"], done: ["check-circle-outline", "✓"],
   todo: ["circle-outline", "•"], check: ["check", "✓"], eye: ["eye-outline", "👁"], palette: ["palette-outline", "🎨"],
   standalone: ["puzzle-outline", "🧩"], party: ["party-popper", "🎉"], edit: ["pencil-outline", "✏"], restore: ["restore", "↺"],
+  spell: ["spellcheck", "abc"], hear: ["ear-hearing", "👂"],
   fns: ["view-list-outline", "☰"], menu: ["menu", "☰"], convert: ["swap-horizontal", "⇄"], move: ["cursor-move", "✥"], draw: ["vector-square-edit", "▭"], valve: ["valve", "🚰"],
 };
 // a symbol by name: "kind:light", "st:hidden", "ai" …
@@ -953,7 +1002,7 @@ const ACTIVE_STATES = new Set(["on", "open", "opening", "closing", "playing", "h
 
 const SECTIONS = ["overview", "focus", "inventory", "map", "house"];
 const SECTION_ICON = new Proxy({}, { get: (_, sec) => ic(`sec:${String(sec)}`) });
-const SUBS = ["devices", "functions", "duplicates", "orphans", "history"];
+const SUBS = ["devices", "functions", "speech", "duplicates", "orphans", "history"];
 // kinds HA can show a switch as (its own "Show as"); only then does the assistant understand "light …"
 const KIND_DOMAIN = { light: "light", shading: "cover", fan: "fan", lock: "lock", water: "valve" };
 const SWITCH_PICKS = ["light", "socket", "shading", "fan", "heating", "water"];
@@ -1226,6 +1275,19 @@ class HauskartePanel extends HTMLElement {
         if (tg.value) e.kind = tg.value;
         return this._save("entity_update", { entity_id: tg.dataset.fnKind, changes: { kind: tg.value || null } });
       }
+      if (tg.dataset.moodAliases !== undefined || tg.dataset.moodExposed !== undefined) {
+        const key = tg.dataset.moodAliases ?? tg.dataset.moodExposed;
+        const mood = (this._data.moods || []).flatMap((p) => p.moods).find((m) => m.key === key);
+        if (!mood) return;
+        const change = tg.dataset.moodAliases !== undefined
+          ? { aliases: [...new Set(tg.value.split(",").map((a) => a.trim()).filter(Boolean))] }
+          : { exposed: tg.checked };
+        return this._save("mood_update", { entity_ids: mood.entity_ids, ...change });
+      }
+      if (tg.dataset.rename !== undefined) {
+        if (!tg.value.trim()) return;
+        return this._save("name_fix", { key: tg.dataset.rename, action: "rename", side: tg.dataset.side, value: tg.value.trim() });
+      }
       if (tg.dataset.alias !== undefined) {
         const aliases = [...new Set(tg.value.split(",").map((a) => a.trim()).filter(Boolean))];
         listed(tg.dataset.alias).aliases = aliases;
@@ -1360,6 +1422,7 @@ class HauskartePanel extends HTMLElement {
       silent: devices.filter((x) => x.silent).length,
       safe: d.proposals.filter((p) => p.safe && p.status === "open").length,
       assistant: fns.filter((f) => f.status === "assistant").length,
+      names: (d.names?.typos.length || 0) + (d.names?.similar.length || 0),
     };
   }
 
@@ -1396,7 +1459,7 @@ class HauskartePanel extends HTMLElement {
         ${badges[sec] ? `<span class="sbadge">${badges[sec]}</span>` : ""}</button>`,
     ).join("");
     this.shadowRoot.querySelector("#status").innerHTML = this._progressHtml();
-    const subCount = { duplicates: c.dups, orphans: c.orphans };
+    const subCount = { duplicates: c.dups, orphans: c.orphans, speech: c.names };
     this.shadowRoot.querySelector("#tabs").innerHTML =
       this._section === "inventory"
         ? `<div class="chips subs">${SUBS.map(
@@ -1470,6 +1533,7 @@ class HauskartePanel extends HTMLElement {
       duplicates: () => `<div class="info">${esc(this._t.stepInfo.duplicates)}</div>${this._duplicatesHtml()}`,
       orphans: () => (this._archiveView ? this._archiveHtml("entity") : this._orphansHtml()),
       history: () => this._historyHtml(),
+      speech: () => this._speechHtml(),
       house: () => this._houseHtml(),
     };
     if (this._tab === "map") return this._renderMap(list);
@@ -1514,6 +1578,79 @@ class HauskartePanel extends HTMLElement {
         ${c.safe ? `<button data-act="apply-safe" class="secondary" ${p.running ? "disabled" : ""}>${esc(t.applySafe)} (${c.safe})</button>` : ""}</div>
       <p class="muted small">${esc(t.ov.checkInfo)}</p></div>`;
     html += `<details class="card" ${keepOpen("desc", false)}><summary><b>${esc(t.description)}</b></summary>${this._descriptionHtml(true)}</details>`;
+    return html;
+  }
+
+  // ---- speech: moods per room, and names a voice assistant mixes up ------------------
+
+  _speechHtml() {
+    const t = this._t;
+    const s = t.sp;
+    const n = this._data.names || { typos: [], similar: [], no_alias: [] };
+    const places = this._data.moods || [];
+    const where = (x) => (x.kind === "area" ? s.room : x.kind === "floor" ? s.floor : x.area_id ? this._areaName(x.area_id) : s.noRoom);
+    const label = (x) => `${esc(x.name)}${x.alias ? ` <span class="muted small">(${esc(s.alias)})</span>` : ""}`;
+    const sub = (x) => `<span class="muted small">${esc(where(x))}${x.kind === "entity" ? ` · ${esc(x.id)}` : ""}</span>`;
+    const okBtn = (k) => `<button data-act="name-ok" data-key="${esc(k)}" class="flat">${esc(s.ok)}</button>`;
+    const none = `<p class="muted">${esc(s.none)}</p>`;
+    let html = `<div class="info">${esc(s.info)}</div>`;
+    html += `<div class="card"><h2>${ic("kind:scene")} ${esc(s.moods)}</h2><p class="muted small">${esc(s.moodsInfo)}</p>
+      ${places.length
+        ? places
+            .map(
+              (p) => `<div class="grouprow"><div><b>${esc(p.name || s.noRoom)}</b>${p.rooms.length ? ` <span class="muted small">${esc(p.rooms.join(", "))}</span>` : ""}</div>
+              ${p.moods
+                .map(
+                  (m) => `<div class="moodrow"><label class="check" title="${esc(s.assistTip)}"><input type="checkbox" data-mood-exposed="${esc(m.key)}" ${m.exposed ? "checked" : ""}>
+                    ${STATUS_ICON.assistant} <b>${esc(m.name)}</b> <span class="muted small">${esc(s.scenes(m.entity_ids.length))}</span></label>
+                    <input class="alias" data-mood-aliases="${esc(m.key)}" value="${esc(m.aliases.join(", "))}" placeholder="${esc(s.moodPh)}"></div>`,
+                )
+                .join("")}</div>`,
+            )
+            .join("")
+        : `<p class="muted">${esc(s.noMoods)}</p>`}</div>`;
+    html += `<div class="card"><h2>${ic("spell")} ${esc(s.typos)}</h2><p class="muted small">${esc(s.typosInfo)}</p>
+      ${n.typos.length
+        ? n.typos
+            .map(
+              (x) => `<div class="devrow"><div class="ename"><b>${label(x)} ${ic("arrow")} ${esc(x.new)}</b>${sub(x)}</div>
+                <button data-act="name-fix" data-key="${esc(x.key)}">${esc(s.fix)}</button>${okBtn(x.key)}</div>`,
+            )
+            .join("")
+        : none}</div>`;
+    html += `<div class="card"><h2>${ic("hear")} ${esc(s.similar)}</h2><p class="muted small">${esc(s.similarInfo)}</p>
+      ${n.similar.length
+        ? n.similar
+            .map(
+              (x) => `<div class="devrow">${["a", "b"]
+                .map(
+                  (side) => `<div class="ename"><input data-rename="${esc(x.key)}" data-side="${side}" value="${esc(x[side].name)}">${sub(x[side])}</div>`,
+                )
+                .join("")}${okBtn(x.key)}</div>`,
+            )
+            .join("")
+        : none}</div>`;
+    const byRoom = new Map();
+    for (const x of n.no_alias) {
+      const room = x.area_id ? this._areaName(x.area_id) : s.noRoom;
+      if (!byRoom.has(room)) byRoom.set(room, []);
+      byRoom.get(room).push(x);
+    }
+    html += `<details class="card" ${keepOpen("noalias", false)}><summary><b>${ic("aliases")} ${esc(s.noAlias)}</b> <span class="count">${n.no_alias.length}</span></summary>
+      <p class="muted small">${esc(s.noAliasInfo)}</p>
+      ${n.no_alias.length
+        ? [...byRoom]
+            .map(
+              ([room, items]) => `<div class="grouprow"><b>${esc(room)}</b>${items
+                .map(
+                  (x) => `<div class="devrow"><div class="ename"><b>${esc(x.name)}</b><span class="muted small">${esc(x.entity_id)}</span></div>
+                    ${x.suggest ? `<button data-act="name-alias" data-key="${esc(x.key)}" class="chip">${esc(s.take(x.suggest))}</button>` : ""}
+                    ${this._aliasInput(x.entity_id, [])}${okBtn(x.key)}</div>`,
+                )
+                .join("")}</div>`,
+            )
+            .join("")
+        : none}</details>`;
     return html;
   }
 
@@ -3250,6 +3387,10 @@ class HauskartePanel extends HTMLElement {
         if (!ids.length || !confirm(t.confirmOrphans(ids.length))) return;
         const r = await this._ws("remove_orphans", { entity_ids: ids });
         this._toast(t.removed(r.removed));
+      } else if (act === "name-fix" || act === "name-ok" || act === "name-alias") {
+        const action = { "name-fix": "fix", "name-ok": "ok", "name-alias": "alias" }[act];
+        await this._ws("name_fix", { key: el.dataset.key, action, ...(el.dataset.value ? { value: el.dataset.value } : {}) });
+        this._toast(t.saved);
       } else if (act === "undo") {
         const r = await this._ws("undo");
         this._toast(r.title ? t.undone(r) : t.nothingToUndo);
@@ -3427,6 +3568,10 @@ const STYLE = `
   .wizdev > .card { margin: 4px 0 0 18px; }
   .roomchips { margin: 8px 0; }
   .groupcard { border-left: 4px solid var(--accent-color, #ff9800); }
+  .moodrow { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding-left: 8px; }
+  .moodrow .check { min-width: 230px; }
+  .devrow input.alias { flex: 1; min-width: 220px; width: auto; }
+  .moodrow input.alias { flex: 1; min-width: 200px; }
   .grouprow { border-top: 1px solid var(--divider-color); padding: 8px 0; display: flex; flex-direction: column; gap: 6px; }
   .roomacts { display: flex; flex-wrap: wrap; gap: 2px; }
   /* drawn over the rooms (clicks go through): outline of exactly the member rooms, lightly tinted */

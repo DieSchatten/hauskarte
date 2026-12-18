@@ -8,17 +8,19 @@ from pathlib import Path
 import homeassistant.helpers.config_validation as cv
 import voluptuous as vol
 from homeassistant.components import frontend, panel_custom
+from homeassistant.components.homeassistant.exposed_entities import async_listen_entity_updates
 from homeassistant.components.http import StaticPathConfig
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
 from homeassistant.core import Event, HomeAssistant, ServiceCall, callback
 from homeassistant.helpers import area_registry as ar
 from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import floor_registry as fr
 from homeassistant.helpers import label_registry as lr
 
 from . import websocket
-from .const import CONF_WATCH, DOMAIN, PANEL_URL, STATIC_URL, WATCH_DELAY
+from .const import ASSISTANT, CONF_WATCH, DOMAIN, PANEL_URL, STATIC_URL, WATCH_DELAY
 from .manager import HauskarteManager
 
 PLATFORMS = [Platform.SENSOR]
@@ -69,6 +71,9 @@ async def async_register_panel(hass: HomeAssistant) -> None:
     )
 
 
+NAME_FIELDS = {"aliases", "name", "area_id", "hidden_by", "disabled_by"}
+
+
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     manager = HauskarteManager(hass, entry)
     await manager.async_load()
@@ -94,6 +99,19 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     ):
         entry.async_on_unload(hass.bus.async_listen(event_type, registry_changed))
     entry.async_on_unload(hass.bus.async_listen(dr.EVENT_DEVICE_REGISTRY_UPDATED, device_changed))
+
+    @callback
+    def entity_changed(event: Event) -> None:
+        # the description names scenes with their aliases: only what can change that text counts
+        if event.data.get("action") == "update":
+            if NAME_FIELDS & set(event.data.get("changes") or {}):
+                manager.schedule_refresh()
+        elif str(event.data.get("entity_id", "")).startswith("scene."):
+            manager.schedule_refresh()
+
+    entry.async_on_unload(hass.bus.async_listen(er.EVENT_ENTITY_REGISTRY_UPDATED, entity_changed))
+    # moods are in the description only when the assistant may use them
+    entry.async_on_unload(async_listen_entity_updates(hass, ASSISTANT, manager.schedule_refresh))
     entry.async_on_unload(manager.async_shutdown)
     entry.async_on_unload(entry.add_update_listener(_async_reload))
     return True

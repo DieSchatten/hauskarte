@@ -50,6 +50,8 @@ def async_register(hass: HomeAssistant) -> None:
         ws_exposure,
         ws_entity_aliases,
         ws_entity_update,
+        ws_mood_update,
+        ws_name_fix,
         ws_set_status,
         ws_merge,
         ws_unmerge,
@@ -335,6 +337,45 @@ def ws_entity_aliases(hass, connection, msg) -> None:
 @callback
 def ws_entity_update(hass, connection, msg) -> None:
     _run(hass, connection, msg, lambda m: m.update_entity(msg["entity_id"], msg["changes"]))
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): "hauskarte/mood_update",
+        vol.Required("entity_ids"): [str],
+        vol.Optional("aliases"): [str],
+        vol.Optional("exposed"): bool,
+    }
+)
+@callback
+def ws_mood_update(hass, connection, msg) -> None:
+    _run(
+        hass,
+        connection,
+        msg,
+        lambda m: m.update_mood(msg["entity_ids"], msg.get("aliases"), msg.get("exposed")),
+    )
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): "hauskarte/name_fix",
+        vol.Required("key"): str,
+        vol.Required("action"): vol.In(["fix", "ok", "alias", "rename"]),
+        vol.Optional("value"): str,
+        vol.Optional("side"): vol.In(["a", "b"]),
+    }
+)
+@callback
+def ws_name_fix(hass, connection, msg) -> None:
+    _run(
+        hass,
+        connection,
+        msg,
+        lambda m: m.name_fix(msg["key"], msg["action"], msg.get("value"), msg.get("side")),
+    )
 
 
 @websocket_api.require_admin

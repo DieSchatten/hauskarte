@@ -139,6 +139,12 @@ def build_inventory(hass: HomeAssistant) -> dict[str, Any]:
             "restored": bool(state and state.attributes.get("restored")),
             # groups (HA groups, light groups, Hue rooms …) list their members
             "is_group": bool(state and isinstance(state.attributes.get("entity_id"), (list, tuple))),
+            # what a scene sets: tells its room when the scene has none
+            "members": [m for m in state.attributes.get("entity_id") or () if isinstance(m, str)]
+            if ent.domain == "scene"
+            and state
+            and isinstance(state.attributes.get("entity_id"), (list, tuple))
+            else None,
             "available": state is not None and state.state != "unavailable",
             "platform": ent.platform,
             "entry_ok": entry_ok,

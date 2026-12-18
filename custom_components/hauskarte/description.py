@@ -11,6 +11,7 @@ from __future__ import annotations
 from typing import Any
 
 from .kinds import PRIORITY, device_kind, entity_kind
+from .speech import mood_places
 
 GRID_COLUMNS = 24
 DEFAULT_ROWS = 14
@@ -19,9 +20,13 @@ TEXT = {
     "de": {
         "floors": "Aufbau des Hauses (von oben nach unten):",
         "no_floor": "Ohne Etage",
+        "no_room": "Ohne Raum",
         "also": "auch",
-        "up_down": "„Oben“ meint {up}, „unten“ {down}.",
-        "below": "Darunter: {below}.",
+        "up_down": "„Oben“ und „unten“ zählen von der Etage des Sprachgeräts aus (die Etage direkt darüber bzw. darunter):",
+        "from_floor": "Von {floor} aus",
+        "up": "oben = {floor}",
+        "down": "unten = {floor}",
+        "moods": "Stimmungen (Szenen) je Raum; bei einer Raumgruppe in all ihren Räumen zugleich:",
         "layout": "Lage der Räume:",
         "next_to": "{room} grenzt an {others}.",
         "above": "{room} liegt über {others}.",
@@ -35,9 +40,13 @@ TEXT = {
     "en": {
         "floors": "Layout of the house (top to bottom):",
         "no_floor": "No floor",
+        "no_room": "No room",
         "also": "also",
-        "up_down": "“Upstairs” means {up}, “downstairs” {down}.",
-        "below": "Below: {below}.",
+        "up_down": "“Upstairs” and “downstairs” count from the floor of the voice device (the floor directly above or below):",
+        "from_floor": "From {floor}",
+        "up": "upstairs = {floor}",
+        "down": "downstairs = {floor}",
+        "moods": "Moods (scenes) per room; for a room group in all its rooms at once:",
         "layout": "Where rooms are:",
         "next_to": "{room} is next to {others}.",
         "above": "{room} is above {others}.",
@@ -143,6 +152,33 @@ def neighbours(inv: dict, layout: dict) -> tuple[dict[str, list[str]], dict[str,
     return next_to, above
 
 
+def _up_down(inv: dict, t: dict) -> list[str]:
+    """ "Upstairs" from where the voice device is: one line for each floor that has one."""
+    ordered = sorted(
+        (f for f in inv["floors"].values() if f.get("level") is not None),
+        key=lambda f: (f["level"], f["name"]),
+    )
+    if len(ordered) < 2:
+        return []
+    speaker_floors = {
+        inv["areas"][d["area_id"]].get("floor_id")
+        for d in speaker_devices(inv)
+        if d.get("area_id") in inv["areas"]
+    }
+    lines = []
+    for i in reversed(range(len(ordered))):
+        floor = ordered[i]
+        if floor["floor_id"] not in speaker_floors:
+            continue
+        parts = []
+        if i + 1 < len(ordered):
+            parts.append(t["up"].format(floor=ordered[i + 1]["name"]))
+        if i > 0:
+            parts.append(t["down"].format(floor=ordered[i - 1]["name"]))
+        lines.append(f"- {t['from_floor'].format(floor=floor['name'])}: {', '.join(parts)}")
+    return [t["up_down"], *lines] if lines else []
+
+
 def build_description(
     inv: dict, layout: dict, notes: dict, language: str, groups: list[dict] | None = None
 ) -> str:
@@ -161,14 +197,7 @@ def build_description(
     if loose := rooms_of(inv, None):
         lines.append(f"- {t['no_floor']}: {', '.join(room(a) for a in loose)}")
 
-    levels = [f for f in inv["floors"].values() if f.get("level") is not None]
-    ground = [f["name"] for f in levels if f["level"] == 0]
-    up = [f["name"] for f in sorted(levels, key=lambda f: f["level"]) if f["level"] > 0]
-    below = [f["name"] for f in sorted(levels, key=lambda f: -f["level"]) if f["level"] < 0]
-    if ground and up:
-        lines.append(t["up_down"].format(up=_join(up, t), down=ground[0]))
-    if ground and below:
-        lines.append(t["below"].format(below=_join(below, t)))
+    lines.extend(_up_down(inv, t))
 
     next_to, above = neighbours(inv, layout)
     if next_to or above:
@@ -188,6 +217,20 @@ def build_description(
     if group_lines:
         lines.append(t["groups"])
         lines.extend(group_lines)
+
+    mood_lines = []
+    for place in mood_places(inv, groups, exposed_only=True):
+        moods = ", ".join(
+            m["name"] + (f" ({t['also']}: {', '.join(m['aliases'])})" if m["aliases"] else "")
+            for m in place["moods"]
+        )
+        where = place["name"] or t["no_room"]
+        if place["rooms"]:
+            where += f" ({_join(place['rooms'], t)})"
+        mood_lines.append(f"- {where}: {moods}")
+    if mood_lines:
+        lines.append(t["moods"])
+        lines.extend(mood_lines)
 
     speakers = []
     for dev in sorted(speaker_devices(inv), key=lambda d: (d.get("name") or "").lower()):

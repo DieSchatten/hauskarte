@@ -42,8 +42,8 @@ unten:
   kommt erst wieder, wenn es neue Funktionen bekommt; neue Geräte reihen sich von selbst ein.
 - **Bestand**: Listen zum Prüfen und Nachschärfen, mit Suche und Filtern.
   *Geräte* (aufklappbar zur selben Gerätekarte wie beim Aufräumen) · *Funktionen* (alle Entitäten, auch
-  deaktivierte, mit Schreibrate, Mehrfachauswahl für den Status) · *Dubletten* · *Verwaist* (mit Archiv) ·
-  *Verlauf* (Rückgängig).
+  deaktivierte, mit Schreibrate, Mehrfachauswahl für den Status) · *Sprache* (Stimmungen, Namens-Check) ·
+  *Dubletten* · *Verwaist* (mit Archiv) · *Verlauf* (Rückgängig).
 - **Karte**: Grundriss je Etage mit Räumen, Geräten und Live-Werten.
 - **Haus**: Etagen, Räume und ihre Etage, Raumgruppen, Räume zusammenführen, Notizen.
 
@@ -127,8 +127,9 @@ Löschweg von Home Assistant selbst und nur bei Integrationen, die das erlauben.
 
 ## Hausbeschreibung für den Sprachassistenten
 
-Aus der Karte entsteht ein kurzer, stabiler Text: Etagen mit Räumen, was „oben“ und „unten“ heißt, welche Räume
-aneinandergrenzen oder übereinander liegen, wo Sprachgeräte stehen, Raumgruppen, Notizen. Er steht im Sensor
+Aus der Karte entsteht ein kurzer, stabiler Text: Etagen mit Räumen, was „oben“ und „unten“ von der Etage des
+Sprachgeräts aus heißt, welche Räume aneinandergrenzen oder übereinander liegen, Raumgruppen, Stimmungen (Szenen)
+je Raum oder Raumgruppe, wo Sprachgeräte stehen, Notizen. Er steht im Sensor
 `sensor.hauskarte_beschreibung` (Attribut `text`, nicht in der Datenbank) und gehört in die Anweisungen des
 Gesprächsagenten:
 
@@ -138,6 +139,20 @@ Gesprächsagenten:
 
 Home Assistant gibt dem Modell selbst schon die freigegebenen Entitäten mit ihren Bereichen; die Hausbeschreibung
 ergänzt, was dort fehlt.
+
+## Sprache: Stimmungen und Namens-Check
+
+*Bestand → Sprache* zeigt, was ein Sprachassistent hört:
+
+- **Stimmungen:** Szenen nach Raum. Viele Lichtsteuerungen legen je Licht und Stimmung eine Szene ohne Raum an
+  („Küche-Kochen“); der Raum kommt dann vom Licht vor dem Trennzeichen oder von den Mitgliedern der Szene. Hat jeder
+  Raum einer Raumgruppe dieselbe Stimmung, steht sie einmal bei der Gruppe. Je Stimmung: ob der Assistent sie
+  nutzt (nur dann steht sie in der Hausbeschreibung) und weitere Namen – als Aliasse aller ihrer Szenen, damit auch
+  andere Werkzeuge (z. B. eine Korrektur verhörter Befehle) sie kennen. Ein- und Aus-Stimmungen bleiben weg.
+- **Namens-Check** für Räume, Etagen und alles, was der Assistent nutzt: Tippfehler (ein Wort, das im Haus sonst
+  anders geschrieben wird, oder ein doppeltes Wort), Namen, die ähnlich klingen (Kölner Phonetik und
+  Levenshtein-Abstand, Räume untereinander und Funktionen im selben Raum), und steuerbare Funktionen ohne Alias.
+  Korrigieren, Alias übernehmen oder „Passt so“ – je ein Klick, rückgängig im Verlauf. Nichts ändert sich von selbst.
 
 ## Neue Geräte
 
@@ -178,6 +193,8 @@ Hauskarte ("house map") tidies up Home Assistant and gives people and language m
 - **One status ladder:** Assistant → HA only → Hidden → Disabled. On a device it is a ceiling.
 - **Inventory:** lists of devices, functions (with write rate), duplicates, orphans (with a restorable archive) and
   history. Every change can be undone.
+- **Speech:** moods (scenes) per room or room group with aliases, and a name check for voice assistants: typos,
+  names that sound alike (Cologne phonetics, Levenshtein) and functions without an alias, each fixed with one click.
 - **Map:** draw rooms on a grid per floor or upload a floor plan and let a vision model propose rooms. The map
   becomes a compact house description in `sensor.hauskarte_beschreibung` for a conversation agent's instructions.
 - **Optional language model** (AI Task entity or any OpenAI-compatible server): explains what a device is, suggests

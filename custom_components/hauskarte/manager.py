@@ -32,7 +32,7 @@ from homeassistant.helpers.event import async_call_later
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
-from . import description, duplicates, kinds, llm, review, rules, units
+from . import description, duplicates, kinds, llm, review, rules, speech, units
 from . import status as fn_status
 from .const import (
     ASSISTANT,
@@ -116,6 +116,7 @@ class HauskarteManager:
             "irrelevant": {},
             "archive": {},
             "reviewed": {},
+            "name_ok": {},
         }
         self.progress: dict[str, Any] = {
             "running": False,
@@ -474,8 +475,10 @@ class HauskarteManager:
                 "reviewed",
                 "decision",
                 "proposal",
+                "name_ok",
             ):
                 store = {
+                    "name_ok": "name_ok",
                     "decision": "decisions",
                     "proposal": "proposals",
                     "irrelevant": "irrelevant",
@@ -588,6 +591,15 @@ class HauskarteManager:
                         self.data[store][target] = old[mine]
                     if old[theirs] is not None:
                         self.data[store][back.id] = old[theirs]
+                reverted += 1
+                continue
+            if kind in ("area_aliases", "floor_aliases"):
+                reg = area_reg if kind == "area_aliases" else floor_reg
+                exists = reg.async_get_area(target) if kind == "area_aliases" else reg.async_get_floor(target)
+                if exists is None:
+                    skipped += 1
+                    continue
+                reg.async_update(target, aliases=set(old))
                 reverted += 1
                 continue
             if kind in ("area_floor", "area_created", "area_name"):
@@ -2631,6 +2643,117 @@ class HauskarteManager:
             self.groups(),
         )
 
+    # --- speech: moods and the name check ----------------------------------------
+
+    def update_mood(self, entity_ids: list[str], aliases: list[str] | None, exposed: bool | None) -> dict:
+        """One mood (the scenes of one room or room group): aliases and assistant, in one undo step."""
+        ent_reg = er.async_get(self.hass)
+        records: list[dict] = []
+        title = None
+        for entity_id in entity_ids:
+            ent = ent_reg.async_get(entity_id)
+            if ent is None or ent.domain != "scene":
+                raise HomeAssistantError(f"Not a scene: {entity_id}")
+            title = title or ent.name or ent.original_name or entity_id
+            if exposed is not None:
+                self._apply_status(entity_id, fn_status.ASSISTANT if exposed else fn_status.HA, records)
+            if aliases is not None:
+                clean: list[str] = []
+                for alias in aliases:
+                    if isinstance(alias, str) and (alias := alias.strip()[:60]) and alias not in clean:
+                        clean.append(alias)
+                if clean != alias_strings(ent.aliases):
+                    records.append(
+                        {
+                            "type": "entity_aliases",
+                            "target": entity_id,
+                            "old": serialize_aliases(ent.aliases),
+                            "new": clean,
+                        }
+                    )
+                    ent_reg.async_update_entity(entity_id, aliases=build_aliases(ent.aliases, clean))
+        if records:
+            self._decided_by_hand(records)
+            self._push_undo(None, title or "Stimmung", records)
+            self._changed()
+        return {"changes": len(records)}
+
+    def name_fix(self, key: str, action: str, value: str | None = None, side: str | None = None) -> dict:
+        """Act on one finding of the name check: correct it, add an alias, rename, or leave it as it is."""
+        found = speech.name_check(self._inventory(), set(self.data.get("name_ok") or {}))
+        finding = next((f for group in found.values() for f in group if f["key"] == key), None)
+        if finding is None:
+            raise HomeAssistantError("This finding is no longer there")
+        if action == "ok":
+            ok = self.data.setdefault("name_ok", {})
+            self._push_undo(
+                None, "Name passt", [{"type": "name_ok", "target": key, "old": None, "new": True}]
+            )
+            ok[key] = True
+            self._changed()
+            return {"changes": 1}
+        if action == "alias":
+            alias = (value or finding.get("suggest") or "").strip()
+            if not alias or "entity_id" not in finding:
+                raise HomeAssistantError("No alias given")
+            return self.update_entity(finding["entity_id"], {"aliases": [alias]})
+        if action == "fix":
+            target, new = finding, finding.get("new")
+        elif action == "rename" and side in ("a", "b"):
+            target, new = finding[side], (value or "").strip()
+        else:
+            raise HomeAssistantError(f"Unknown action {action}")
+        if not new or not target.get("kind"):
+            raise HomeAssistantError("No new name")
+        self._rename_spoken(target, new)
+        return {"changes": 1}
+
+    def _rename_spoken(self, item: dict, new: str) -> None:
+        """Give a room, floor or entity (or one of its aliases) the corrected name, undoable."""
+        old_name = item["name"]
+        if item["kind"] in ("area", "floor"):
+            if not item["alias"]:
+                if item["kind"] == "area":
+                    self.update_area(item["id"], new, None, False)
+                else:
+                    self.update_floor(item["id"], new, None, False)
+                return
+            reg = ar.async_get(self.hass) if item["kind"] == "area" else fr.async_get(self.hass)
+            entry = (
+                reg.async_get_area(item["id"]) if item["kind"] == "area" else reg.async_get_floor(item["id"])
+            )
+            if entry is None:
+                raise HomeAssistantError("Unknown room or floor")
+            aliases = sorted(entry.aliases)
+            wanted = {new if a == old_name else a for a in aliases}
+            reg.async_update(item["id"], aliases=wanted)
+            rec = {
+                "type": f"{item['kind']}_aliases",
+                "target": item["id"],
+                "old": aliases,
+                "new": sorted(wanted),
+            }
+            self._push_undo(None, entry.name, [rec])
+            self._changed()
+            return
+        ent_reg = er.async_get(self.hass)
+        ent = ent_reg.async_get(item["id"])
+        if ent is None:
+            raise HomeAssistantError("Only entities with a registry entry can be renamed here")
+        if item["alias"]:
+            aliases = [new if a == old_name else a for a in alias_strings(ent.aliases)]
+            self.update_entity(item["id"], {"aliases": aliases})
+            return
+        # the wrong word may come from the device name: correct it there, all its functions follow
+        dev = dr.async_get(self.hass).async_get(ent.device_id) if ent.device_id else None
+        dev_name = (dev.name_by_user or dev.name) if dev else None
+        if ent.name is None and dev_name and old_name.startswith(dev_name) and not new.startswith(dev_name):
+            new_dev = new[: len(new) - (len(old_name) - len(dev_name))].strip()
+            if new_dev and new.endswith(old_name[len(dev_name) :]):
+                self.set_device_name(dev.id, new_dev)
+                return
+        self.update_entity(item["id"], {"name": new})
+
     # --- reading --------------------------------------------------------
 
     def _for_panel(self, prop: dict, inv: dict) -> dict:
@@ -2713,6 +2836,8 @@ class HauskarteManager:
                 inv, self.data["layout"], self.data["notes"], self.hass.config.language, groups
             ),
             "sensor": sensor,
+            "moods": speech.mood_places(inv, groups),
+            "names": speech.name_check(inv, set(self.data.get("name_ok") or {})),
             "orphans": [
                 {**g, "ai": (ai.get("orphans") or {}).get(g["integration"])}
                 for g in rules.orphans(inv, skip=self._archived("entity"))
