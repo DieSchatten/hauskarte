@@ -131,6 +131,8 @@ class HauskarteManager:
         self._writes_at: float = 0.0
         self._writes_loading = False
         self._wrapped_cache: dict[str, str] | None = None
+        # moods and the name check: computed once, dropped whenever something may have changed
+        self._speech_cache: tuple[list, dict] | None = None
         self._watch_unsub: Callable[[], None] | None = None
         self._refresh_unsub: Callable[[], None] | None = None
 
@@ -173,6 +175,7 @@ class HauskarteManager:
 
     def _changed(self) -> None:
         """Map, notes or registries changed: save and refresh the description sensor."""
+        self._speech_cache = None
         self._save()
         async_dispatcher_send(self.hass, SIGNAL_CHANGED)
 
@@ -186,6 +189,7 @@ class HauskarteManager:
     @callback
     def schedule_refresh(self) -> None:
         """Registries changed: refresh the description once things settle."""
+        self._speech_cache = None
         if self._refresh_unsub:
             return
 
@@ -2645,6 +2649,14 @@ class HauskarteManager:
 
     # --- speech: moods and the name check ----------------------------------------
 
+    def _speech(self, inv: dict, groups: list[dict]) -> tuple[list, dict]:
+        if self._speech_cache is None:
+            self._speech_cache = (
+                speech.mood_places(inv, groups),
+                speech.name_check(inv, set(self.data.get("name_ok") or {})),
+            )
+        return self._speech_cache
+
     def update_mood(self, entity_ids: list[str], aliases: list[str] | None, exposed: bool | None) -> dict:
         """One mood (the scenes of one room or room group): aliases and assistant, in one undo step."""
         ent_reg = er.async_get(self.hass)
@@ -2836,8 +2848,7 @@ class HauskarteManager:
                 inv, self.data["layout"], self.data["notes"], self.hass.config.language, groups
             ),
             "sensor": sensor,
-            "moods": speech.mood_places(inv, groups),
-            "names": speech.name_check(inv, set(self.data.get("name_ok") or {})),
+            **dict(zip(("moods", "names"), self._speech(inv, groups), strict=True)),
             "orphans": [
                 {**g, "ai": (ai.get("orphans") or {}).get(g["integration"])}
                 for g in rules.orphans(inv, skip=self._archived("entity"))

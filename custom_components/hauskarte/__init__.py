@@ -102,11 +102,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
     @callback
     def entity_changed(event: Event) -> None:
-        # the description names scenes with their aliases: only what can change that text counts
+        # the description and the name check use names and aliases: only changes to those count
         if event.data.get("action") == "update":
             if NAME_FIELDS & set(event.data.get("changes") or {}):
                 manager.schedule_refresh()
-        elif str(event.data.get("entity_id", "")).startswith("scene."):
+        else:  # created or removed: the name check lists what the assistant uses
             manager.schedule_refresh()
 
     entry.async_on_unload(hass.bus.async_listen(er.EVENT_ENTITY_REGISTRY_UPDATED, entity_changed))
