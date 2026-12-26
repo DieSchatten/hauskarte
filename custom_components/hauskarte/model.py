@@ -1,4 +1,7 @@
-"""Ask a language model to fill the gaps the rules leave open."""
+"""Ask a language model to fill the gaps the rules leave open.
+
+Not called llm.py: Home Assistant loads a module of that name from every integration as its LLM platform.
+"""
 
 from __future__ import annotations
 

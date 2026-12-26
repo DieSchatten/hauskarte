@@ -30,7 +30,7 @@ Diagnosewerte wie Funkstärke werden beim Hochstufen eines Geräts nie für den 
 
 ## Aufbau der Seite
 
-Die Seite **Hauskarte** in der Seitenleiste (für Administratoren) hat fünf Abschnitte, auf dem Handy als Leiste
+Die Seite **Hauskarte** in der Seitenleiste (für Administratoren) hat sechs Abschnitte, auf dem Handy als Leiste
 unten:
 
 - **Übersicht**: Stand und nächster Schritt (Hausstruktur, Grundriss, Aufräumen), Kennzahlen, Bestand prüfen,
@@ -42,8 +42,9 @@ unten:
   kommt erst wieder, wenn es neue Funktionen bekommt; neue Geräte reihen sich von selbst ein.
 - **Bestand**: Listen zum Prüfen und Nachschärfen, mit Suche und Filtern.
   *Geräte* (aufklappbar zur selben Gerätekarte wie beim Aufräumen) · *Funktionen* (alle Entitäten, auch
-  deaktivierte, mit Schreibrate, Mehrfachauswahl für den Status) · *Sprache* (Stimmungen, Namens-Check) ·
+  deaktivierte, mit Schreibrate, Mehrfachauswahl für den Status) ·
   *Dubletten* · *Verwaist* (mit Archiv) · *Verlauf* (Rückgängig).
+- **Sprache**: Szenen, Sprachbefehle, was der Assistent sieht, und was er zuletzt verstanden hat.
 - **Karte**: Grundriss je Etage mit Räumen, Geräten und Live-Werten.
 - **Haus**: Etagen, Räume und ihre Etage, Raumgruppen, Räume zusammenführen, Notizen.
 
@@ -80,6 +81,8 @@ Wofür das Modell gefragt wird:
   seiner Funktionen, jeweils mit Begründung.
 - **KI-Durchsicht** in der Übersicht: Räume ohne Etage, Dubletten (wirklich dasselbe? welche Entität bleibt?),
   verwaiste Einträge je Integration und Geräte ohne Lebenszeichen.
+- **Neuer Sprachbefehl**: macht aus einer Beschreibung in eigenen Worten einen Entwurf zum Prüfen.
+- **Empfehlungen** unter *Sprache → Geräte*: was der Assistent sehen sollte und was nicht.
 - **Bestand prüfen** mit Modell: Räume und Namen, wo die Regeln keine finden.
 
 Das Modell bekommt Gerätenamen, Hersteller, Modell, Integration, Entitätstypen und die Liste der Bereiche, keine
@@ -140,19 +143,26 @@ Gesprächsagenten:
 Home Assistant gibt dem Modell selbst schon die freigegebenen Entitäten mit ihren Bereichen; die Hausbeschreibung
 ergänzt, was dort fehlt.
 
-## Sprache: Stimmungen und Namens-Check
+## Sprache: Szenen, Befehle, Geräte, Verlauf
 
-*Bestand → Sprache* zeigt, was ein Sprachassistent hört:
+- **Szenen:** *Neue Szene aus dem jetzigen Licht* speichert, wie das Licht in einem Raum oder einer Raumgruppe gerade
+  ist. Es entsteht eine normale Home-Assistant-Szene (`scenes.yaml`), die der Assistent sofort kennt. Beschattung kommt
+  nur auf Wunsch dazu, Markisen nie. Szenen anderer Integrationen stehen daneben und bekommen hier weitere Namen.
+- **Sprachbefehle:** Du beschreibst, was passieren soll, das Sprachmodell macht einen Entwurf, du prüfst und speicherst.
+  Es entsteht ein normales Skript (`scripts.yaml`); seine Beschreibung sagt dem Assistenten, wann es gemeint ist.
+  Feste Sätze gibt es nicht.
+- **Geräte:** was der Assistent sieht, nach Raum, mit einem Schalter je Gerät und Empfehlungen des Sprachmodells. Das
+  Schloss sperrt ein Gerät ganz: nie per Sprache, auch nicht über Szenen, Skripte oder eine Freigabe an anderer Stelle.
+  Darunter der **Namens-Check**: Tippfehler, Namen, die ähnlich klingen, und steuerbare Funktionen ohne Alias.
+- **Verlauf:** was verstanden wurde und was der Assistent daraus gemacht hat, mit „Stimmt nicht“ und der einen
+  Einstellung, die hilft. Ab Werk aus; nur Text, kein Ton, bleibt in Home Assistant, 1 oder 14 Tage.
 
-- **Stimmungen:** Szenen nach Raum. Viele Lichtsteuerungen legen je Licht und Stimmung eine Szene ohne Raum an
-  („Küche-Kochen“); der Raum kommt dann vom Licht vor dem Trennzeichen oder von den Mitgliedern der Szene. Hat jeder
-  Raum einer Raumgruppe dieselbe Stimmung, steht sie einmal bei der Gruppe. Je Stimmung: ob der Assistent sie
-  nutzt (nur dann steht sie in der Hausbeschreibung) und weitere Namen – als Aliasse aller ihrer Szenen, damit auch
-  andere Werkzeuge (z. B. eine Korrektur verhörter Befehle) sie kennen. Ein- und Aus-Stimmungen bleiben weg.
-- **Namens-Check** für Räume, Etagen und alles, was der Assistent nutzt: Tippfehler (ein Wort, das im Haus sonst
-  anders geschrieben wird, oder ein doppeltes Wort), Namen, die ähnlich klingen (Kölner Phonetik und
-  Levenshtein-Abstand, Räume untereinander und Funktionen im selben Raum), und steuerbare Funktionen ohne Alias.
-  Korrigieren, Alias übernehmen oder „Passt so“ – je ein Klick, rückgängig im Verlauf. Nichts ändert sich von selbst.
+Szenen, Befehle und Freigaben lassen sich unter *Bestand → Verlauf* zurücknehmen. Voraussetzung für Szenen und
+Befehle sind die üblichen Zeilen `scene: !include scenes.yaml` und `script: !include scripts.yaml` in der
+`configuration.yaml`.
+
+Für eigene Automationen und Skripte: `hauskarte.save_scene` (`name`, `areas`, `device_id`, `covers`) speichert das Licht
+als Szene, `hauskarte.delete_scene` (`name`) löscht sie.
 
 ## Neue Geräte
 
@@ -193,8 +203,9 @@ Hauskarte ("house map") tidies up Home Assistant and gives people and language m
 - **One status ladder:** Assistant → HA only → Hidden → Disabled. On a device it is a ceiling.
 - **Inventory:** lists of devices, functions (with write rate), duplicates, orphans (with a restorable archive) and
   history. Every change can be undone.
-- **Speech:** moods (scenes) per room or room group with aliases, and a name check for voice assistants: typos,
-  names that sound alike (Cologne phonetics, Levenshtein) and functions without an alias, each fixed with one click.
+- **Voice:** make scenes from the light as it is, describe voice commands in your own words (the language model drafts a
+  script), decide per device what the assistant sees, lock devices completely, and read what was understood (off by
+  default, text only, kept in Home Assistant). Includes a name check for typos and names that sound alike.
 - **Map:** draw rooms on a grid per floor or upload a floor plan and let a vision model propose rooms. The map
   becomes a compact house description in `sensor.hauskarte_beschreibung` for a conversation agent's instructions.
 - **Optional language model** (AI Task entity or any OpenAI-compatible server): explains what a device is, suggests

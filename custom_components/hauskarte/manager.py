@@ -32,7 +32,7 @@ from homeassistant.helpers.event import async_call_later
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
-from . import description, duplicates, kinds, llm, review, rules, speech, units
+from . import description, duplicates, kinds, model, review, rules, speech, units
 from . import status as fn_status
 from .const import (
     ASSISTANT,
@@ -62,6 +62,7 @@ from .inventory import (
     serialize_aliases,
 )
 from .rules import looks_technical
+from .voice_manager import VoiceLog, VoiceMixin
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -87,7 +88,7 @@ def values_from_proposal(prop: dict) -> dict:
     }
 
 
-class HauskarteManager:
+class HauskarteManager(VoiceMixin):
     """State of one Hauskarte installation."""
 
     def __init__(self, hass: HomeAssistant, entry: ConfigEntry) -> None:
@@ -117,7 +118,14 @@ class HauskarteManager:
             "archive": {},
             "reviewed": {},
             "name_ok": {},
+            "locked": {},
+            "commands": {},
+            "advice": {},
+            "advice_no": {},
+            "voice_days": 0,
         }
+        self.voice_log = VoiceLog(hass, lambda: self.data.get("voice_days") or 0)
+        self._undo_tasks: list[asyncio.Task] = []
         self.progress: dict[str, Any] = {
             "running": False,
             "phase": None,
@@ -146,6 +154,7 @@ class HauskarteManager:
         self.data.pop("wizard", None)  # the start assistant of 0.15 and older
         if self.data.get("irrelevant"):
             self._migrate_irrelevant()
+        await self.voice_log.async_load()
 
     def _migrate_irrelevant(self) -> None:
         """Up to 0.13 a device could be marked "not relevant". That is the status "hidden" now – one undo step."""
@@ -185,6 +194,12 @@ class HauskarteManager:
             if unsub:
                 unsub()
         self._watch_unsub = self._refresh_unsub = None
+        self.voice_log.stop()
+
+    @callback
+    def exposure_changed(self) -> None:
+        self.enforce_locks()
+        self.schedule_refresh()
 
     @callback
     def schedule_refresh(self) -> None:
@@ -240,7 +255,7 @@ class HauskarteManager:
             self.progress["phase"] = "duplicates"
             await self._find_duplicates(inv)
             self._save()
-            if use_llm and llm.configured(self.options):
+            if use_llm and model.configured(self.options):
                 await self._ask_llm(inv)
         except Exception as err:
             _LOGGER.exception("Hauskarte scan failed")
@@ -313,8 +328,8 @@ class HauskarteManager:
         for start in range(0, len(todo), size):
             batch = todo[start : start + size]
             try:
-                answers = await llm.suggest(self.hass, self.options, inv, batch)
-            except llm.LLMError as err:
+                answers = await model.suggest(self.hass, self.options, inv, batch)
+            except model.LLMError as err:
                 _LOGGER.warning("Hauskarte: language model failed: %s", err)
                 self.progress["error"] = str(err)
                 return
@@ -453,6 +468,15 @@ class HauskarteManager:
         self._changed()
         return {"reverted": reverted, "skipped": skipped, "title": batch["title"]}
 
+    async def async_undo(self) -> dict:
+        """undo(), and wait for what Home Assistant has to load again."""
+        self._undo_tasks = []
+        result = self.undo()
+        if self._undo_tasks:
+            await asyncio.gather(*self._undo_tasks)
+            self._undo_tasks = []
+        return result
+
     def _revert(self, records: list[dict]) -> tuple[int, int]:
         """Put back what the records changed, newest first."""
         dev_reg = dr.async_get(self.hass)
@@ -480,8 +504,10 @@ class HauskarteManager:
                 "decision",
                 "proposal",
                 "name_ok",
+                "locked",
             ):
                 store = {
+                    "locked": "locked",
                     "name_ok": "name_ok",
                     "decision": "decisions",
                     "proposal": "proposals",
@@ -502,6 +528,10 @@ class HauskarteManager:
                     self.data[store][target] = old
                 if kind == "dup_decision":
                     self.data["merged"].pop(target, None)
+                reverted += 1
+                continue
+            if kind in ("scene_config", "script_config"):
+                self._undo_tasks.append(self.hass.async_create_task(self._undo_config(rec)))
                 reverted += 1
                 continue
             if kind == "area_labels":
@@ -841,7 +871,7 @@ class HauskarteManager:
     # --- AI review ----------------------------------------------------------
 
     def start_ai_review(self, only: list[str] | None = None) -> bool:
-        if not llm.configured(self.options):
+        if not model.configured(self.options):
             raise HomeAssistantError("No language model configured")
         if self._scan_task and not self._scan_task.done():
             return False
@@ -916,9 +946,11 @@ class HauskarteManager:
                 self.progress["task"] = name
                 if prompt is not None:
                     try:
-                        answer = await llm.ask_json(self.hass, self.options, review.system(language), prompt)
+                        answer = await model.ask_json(
+                            self.hass, self.options, review.system(language), prompt
+                        )
                         result[name] = parse(answer)
-                    except llm.LLMError as err:
+                    except model.LLMError as err:
                         _LOGGER.warning("Hauskarte AI review %s failed: %s", name, err)
                         result["errors"][name] = str(err)
                 self.progress["done"] += 1
@@ -1415,7 +1447,7 @@ class HauskarteManager:
         inv = self._inventory()
         floor = inv["floors"].get(floor_id or "")
         try:
-            rooms = await llm.detect_rooms(
+            rooms = await model.detect_rooms(
                 self.hass,
                 self.options,
                 inv,
@@ -1424,7 +1456,7 @@ class HauskarteManager:
                 description.GRID_COLUMNS,
                 self._rows(floor_id),
             )
-        except llm.LLMError as err:
+        except model.LLMError as err:
             raise HomeAssistantError(str(err)) from err
         self.data["plans"].setdefault(self._floor_key(floor_id), {})["detected"] = rooms
         self._changed()
@@ -1624,7 +1656,7 @@ class HauskarteManager:
                         )
                     ),
                     "reviewed": unit_state["reviewed"] or dev.id in archived,
-                    "suggestions": units.suggestions(self._unit_proposals([f"device:{dev.id}"]), functions),
+                    "suggestions": self._suggestions(self._unit_proposals([f"device:{dev.id}"]), functions),
                     # on the map unless hidden there; by default what the assistant uses
                     "on_map": shown.get(dev.id, any(f["exposed"] for f in functions) or dev.id in speakers),
                     "in_duplicates": dev.id in in_duplicates,
@@ -1786,6 +1818,7 @@ class HauskarteManager:
             "technical": category is not None,
             "status": current,
             "exposed": async_should_expose(self.hass, ASSISTANT, ent.entity_id),
+            "locked": self.is_locked(ent.entity_id),
             "hidden": ent.hidden_by is not None,
             "writes": (self._writes_cache or {}).get(ent.entity_id)
             if self._writes_cache is not None
@@ -1837,6 +1870,18 @@ class HauskarteManager:
             found.append({**prop, "now": now, "entities": rows})
         return found
 
+    def _suggestions(self, proposals: list[dict], functions: list[dict]) -> list[dict]:
+        """Suggestions of a unit; what is locked is never suggested for the assistant."""
+        return [
+            s
+            for s in units.suggestions(proposals, functions)
+            if not (
+                s["type"] == "status"
+                and s["value"] == fn_status.ASSISTANT
+                and self.is_locked(s.get("entity_id") or "")
+            )
+        ]
+
     def _unit_state(self, unit: str, entity_ids: list[str]) -> dict:
         done = (self.data.get("reviewed") or {}).get(unit)
         return {"unit": unit, "reviewed": bool(done) and units.still_done(done.get("fp"), entity_ids)}
@@ -1870,7 +1915,7 @@ class HauskarteManager:
                     **self._unit_state(unit, [f["entity_id"] for f in functions]),
                     "integration": platform,
                     "functions": functions,
-                    "suggestions": units.suggestions(proposals, functions),
+                    "suggestions": self._suggestions(proposals, functions),
                 }
             )
         return result
@@ -2069,7 +2114,7 @@ class HauskarteManager:
         else:
             raise HomeAssistantError(f"Unknown unit {unit}")
         return {
-            "suggestions": units.suggestions(self._unit_proposals(pids), functions),
+            "suggestions": self._suggestions(self._unit_proposals(pids), functions),
             "pids": pids,
             "entity_ids": [f["entity_id"] for f in functions],
             "title": title,
@@ -2144,6 +2189,8 @@ class HauskarteManager:
         """Put one entity on a status of the ladder; what changes goes into `records`."""
         if wanted not in fn_status.STATUSES:
             raise HomeAssistantError(f"Unknown status {wanted}")
+        if wanted == fn_status.ASSISTANT and self.is_locked(entity_id):
+            return  # never by voice, whoever asks
         ent_reg = er.async_get(self.hass)
         ent = ent_reg.async_get(entity_id)
         exposed = async_should_expose(self.hass, ASSISTANT, entity_id)
@@ -2209,6 +2256,8 @@ class HauskarteManager:
 
     def set_status(self, entity_ids: list[str], wanted: str) -> dict:
         """Several functions on one status, in one undo step."""
+        if wanted == fn_status.ASSISTANT and len(entity_ids) == 1 and self.is_locked(entity_ids[0]):
+            raise HomeAssistantError("This is locked: never by voice")
         records: list[dict] = []
         for entity_id in entity_ids:
             if (
@@ -2381,7 +2430,7 @@ class HauskarteManager:
         }
 
     def start_functions_review(self, device_ids: list[str]) -> bool:
-        if not llm.configured(self.options):
+        if not model.configured(self.options):
             raise HomeAssistantError("No language model configured")
         if self._scan_task and not self._scan_task.done():
             return False
@@ -2415,13 +2464,13 @@ class HauskarteManager:
                 )
                 if devices:
                     try:
-                        answer = await llm.ask_json(
+                        answer = await model.ask_json(
                             self.hass,
                             self.options,
                             review.system(language),
                             review.functions_task(devices, language),
                         )
-                    except llm.LLMError as err:
+                    except model.LLMError as err:
                         _LOGGER.warning("Hauskarte AI functions review failed: %s", err)
                         self.progress["error"] = str(err)
                     else:
@@ -2882,7 +2931,7 @@ class HauskarteManager:
             "history_checked": self.data.get("history_checked", False),
             "progress": self.progress,
             "last_scan": self.data["last_scan"],
-            "llm": llm.configured(self.options),
+            "llm": model.configured(self.options),
             "areas": areas,
             "proposals": sorted(
                 (self._for_panel(p, inv) for p in self.data["proposals"].values()),

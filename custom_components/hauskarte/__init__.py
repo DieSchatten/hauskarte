@@ -12,7 +12,15 @@ from homeassistant.components.homeassistant.exposed_entities import async_listen
 from homeassistant.components.http import StaticPathConfig
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
-from homeassistant.core import Event, HomeAssistant, ServiceCall, callback
+from homeassistant.core import (
+    Event,
+    HomeAssistant,
+    ServiceCall,
+    ServiceResponse,
+    SupportsResponse,
+    callback,
+)
+from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import area_registry as ar
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
@@ -49,6 +57,41 @@ async def _async_register_once(hass: HomeAssistant) -> None:
 
     hass.services.async_register(
         DOMAIN, "scan", scan, schema=vol.Schema({vol.Optional("use_llm", default=True): bool})
+    )
+
+    def loaded() -> HauskarteManager:
+        if (manager := hass.data.get(DOMAIN)) is None:
+            raise ServiceValidationError("Hauskarte is not set up")
+        return manager
+
+    async def save_scene(call: ServiceCall) -> ServiceResponse:
+        return await loaded().service_save_scene(
+            call.data["name"], call.data["areas"], call.data.get("device_id"), call.data["covers"]
+        )
+
+    async def delete_scene(call: ServiceCall) -> ServiceResponse:
+        return await loaded().service_delete_scene(call.data["name"])
+
+    hass.services.async_register(
+        DOMAIN,
+        "save_scene",
+        save_scene,
+        schema=vol.Schema(
+            {
+                vol.Required("name"): cv.string,
+                vol.Optional("areas", default=[]): vol.All(cv.ensure_list, [cv.string]),
+                vol.Optional("device_id"): cv.string,
+                vol.Optional("covers", default=False): cv.boolean,
+            }
+        ),
+        supports_response=SupportsResponse.OPTIONAL,
+    )
+    hass.services.async_register(
+        DOMAIN,
+        "delete_scene",
+        delete_scene,
+        schema=vol.Schema({vol.Required("name"): cv.string}),
+        supports_response=SupportsResponse.OPTIONAL,
     )
 
 
@@ -107,11 +150,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             if NAME_FIELDS & set(event.data.get("changes") or {}):
                 manager.schedule_refresh()
         else:  # created or removed: the name check lists what the assistant uses
-            manager.schedule_refresh()
+            manager.exposure_changed()
 
     entry.async_on_unload(hass.bus.async_listen(er.EVENT_ENTITY_REGISTRY_UPDATED, entity_changed))
     # moods are in the description only when the assistant may use them
-    entry.async_on_unload(async_listen_entity_updates(hass, ASSISTANT, manager.schedule_refresh))
+    entry.async_on_unload(async_listen_entity_updates(hass, ASSISTANT, manager.exposure_changed))
     entry.async_on_unload(manager.async_shutdown)
     entry.async_on_unload(entry.add_update_listener(_async_reload))
     return True

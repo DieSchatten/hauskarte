@@ -155,8 +155,32 @@ def _names_to_areas(inv: dict) -> list[dict[str, set[str]]]:
     return [lights, things, rooms]
 
 
-def _scene_place(inv: dict, ent: dict, names: list[dict[str, set[str]]]) -> tuple[str | None, str]:
-    """(area_id, mood name) of one scene."""
+def _place_of_members(
+    inv: dict, members: list[str], groups: list[dict] | None
+) -> tuple[str | None, str | None]:
+    """(area_id, group label_id) of what a scene sets.
+
+    One room: that room. Several rooms: the room group that covers more of it than any single room
+    (a light outside the group does not change that), otherwise the room with the most members.
+    """
+    rooms = Counter(a for m in members if m in inv["entities"] and (a := _area_of(inv, inv["entities"][m])))
+    if not rooms:
+        return None, None
+    best, most = min(rooms.items(), key=lambda x: (-x[1], x[0]))
+    covered = [
+        (sum(n for a, n in rooms.items() if a in g["area_ids"]), len(g["area_ids"]), g["label_id"])
+        for g in groups or []
+    ]
+    covered = [c for c in covered if c[0] > most]
+    if covered:
+        return None, min(covered, key=lambda c: (-c[0], c[1], c[2]))[2]
+    return best, None
+
+
+def _scene_place(
+    inv: dict, ent: dict, names: list[dict[str, set[str]]], groups: list[dict] | None = None
+) -> tuple[str | None, str | None, str]:
+    """(area_id, group label_id, mood name) of one scene."""
     title = _title(ent).strip()
     own = _area_of(inv, ent)
     # "Kitchen-Cooking": the longest front part that names a light (or else a thing, a room) in one room
@@ -167,37 +191,34 @@ def _scene_place(inv: dict, ent: dict, names: list[dict[str, set[str]]]) -> tupl
         for tier in names:
             if front in tier:
                 if own or len(tier[front]) == 1:
-                    return own or next(iter(tier[front])), rest
+                    return own or next(iter(tier[front])), None, rest
                 break  # named, but in several rooms: the room stays open
-    area_id = own
+    area_id, group_id = own, None
     if area_id is None and ent.get("members"):
-        rooms = Counter(
-            a for m in ent["members"] if m in inv["entities"] and (a := _area_of(inv, inv["entities"][m]))
-        )
-        if rooms:
-            area_id = min(rooms.items(), key=lambda x: (-x[1], x[0]))[0]
+        area_id, group_id = _place_of_members(inv, ent["members"], groups)
     name = title
     if area_id:
         room = inv["areas"][area_id]["name"]
         if normalize(title).startswith(normalize(room) + " ") and len(title) > len(room) + 1:
             name = title[len(room) :].strip(" " + SEPARATORS)
-    return area_id, name
+    return area_id, group_id, name
 
 
-def scene_moods(inv: dict) -> list[dict]:
-    """Every visible scene as a mood: entity_id, area_id, name, aliases, exposed. On/off moods left out."""
+def scene_moods(inv: dict, groups: list[dict] | None = None) -> list[dict]:
+    """Every visible scene as a mood: entity_id, area_id, group_id, name, aliases, exposed. No on/off moods."""
     names = _names_to_areas(inv)
     result = []
     for ent in inv["entities"].values():
         if ent["domain"] != "scene" or ent.get("hidden") or ent.get("entity_category"):
             continue
-        area_id, name = _scene_place(inv, ent, names)
+        area_id, group_id, name = _scene_place(inv, ent, names, groups)
         if normalize(name) in ON_OFF or not normalize(name):
             continue
         result.append(
             {
                 "entity_id": ent["entity_id"],
                 "area_id": area_id,
+                "group_id": group_id,
                 "name": name,
                 "aliases": list(ent.get("aliases") or []),
                 "exposed": bool(ent.get("exposed")),
@@ -213,8 +234,12 @@ def mood_places(inv: dict, groups: list[dict] | None, exposed_only: bool = False
     """
     areas = inv["areas"]
     by_area: dict[str | None, dict[str, list[dict]]] = {}
-    for m in scene_moods(inv):
+    by_group: dict[str, dict[str, list[dict]]] = {}  # scenes that span the rooms of a group themselves
+    for m in scene_moods(inv, groups):
         if exposed_only and not m["exposed"]:
+            continue
+        if m["group_id"]:
+            by_group.setdefault(m["group_id"], {}).setdefault(normalize(m["name"]), []).append(m)
             continue
         by_area.setdefault(m["area_id"], {}).setdefault(normalize(m["name"]), []).append(m)
 
@@ -237,12 +262,15 @@ def mood_places(inv: dict, groups: list[dict] | None, exposed_only: bool = False
         members = sorted(a for a in g["area_ids"] if a in areas)
         common = set.intersection(*(set(by_area.get(a, {})) for a in members))
         common = {n for n in common if not any((a, n) in taken for a in members)}
-        if not common:
+        whole = by_group.get(g["label_id"], {})
+        if not common and not whole:
             continue
         moods = []
-        for n in sorted(common):
-            moods.append(entry(f"{g['label_id']}:{n}", [m for a in members for m in by_area[a][n]]))
-            taken.update((a, n) for a in members)
+        for n in sorted(common | set(whole)):
+            items = [m for a in members for m in by_area[a][n]] if n in common else []
+            moods.append(entry(f"{g['label_id']}:{n}", items + whole.get(n, [])))
+            if n in common:
+                taken.update((a, n) for a in members)
         places.append(
             {
                 "key": f"group:{g['label_id']}",

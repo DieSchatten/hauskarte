@@ -70,6 +70,38 @@
           "description": "Hand open questions to the configured language model."
         }
       }
+    },
+    "save_scene": {
+      "name": "Save scene",
+      "description": "Stores the lights of some rooms as they are now as a scene and gives it to the voice assistant. The same name again replaces the scene.",
+      "fields": {
+        "name": {
+          "name": "Name",
+          "description": "What people say to switch it on."
+        },
+        "areas": {
+          "name": "Rooms",
+          "description": "The rooms whose lights are stored. Empty: the room of the device."
+        },
+        "device_id": {
+          "name": "Device",
+          "description": "The loudspeaker that was asked; its room counts when no rooms are given."
+        },
+        "covers": {
+          "name": "With shading",
+          "description": "Store blinds and shutters as well, never awnings."
+        }
+      }
+    },
+    "delete_scene": {
+      "name": "Delete scene",
+      "description": "Deletes a scene made in Home Assistant. Can be undone in the Hauskarte panel.",
+      "fields": {
+        "name": {
+          "name": "Name",
+          "description": "Name of the scene."
+        }
+      }
     }
   },
   "issues": {

@@ -40,6 +40,7 @@ const TEXT = {
       orphans: "Verwaist",
       silent: "Ohne Lebenszeichen",
       functions: "Funktionen",
+      voice: "Empfehlungen für die Sprache",
     },
     aiRunning: (task, n, total) => `KI prüft: ${task} (${n}/${total})`,
     aiNone: "Noch keine KI-Durchsicht. „KI-Durchsicht“ fragt dein Sprachmodell zu Etagen, Dubletten, Verwaistem und Geräten ohne Lebenszeichen – nacheinander, damit der Sprachassistent frei bleibt.",
@@ -177,14 +178,144 @@ const TEXT = {
     addRoom: "+ Raum",
     addFloor: "+ Etage",
     saved: "Gespeichert",
+    vo: {
+      tabs: { scenes: "Szenen", commands: "Sprachbefehle", things: "Geräte", log: "Verlauf" },
+      noRoom: "Ohne Raum",
+      forVoice: "Per Sprache nutzbar",
+      edit: "Ändern",
+      save: "Speichern",
+      cancel: "Abbrechen",
+      close: "Schließen",
+      del: "Löschen",
+      deleted: "Gelöscht. Unter Bestand, Verlauf lässt es sich zurückholen.",
+      delConfirm: (n) => `„${n}“ löschen?`,
+      name: "Name, so rufst du es",
+      namePh: "z. B. Filmabend",
+      needName: "Bitte einen Namen eintragen.",
+      hears: "Hört auch auf",
+      hearsPh: "weitere Namen, mit Komma getrennt",
+      alsoHears: (l) => `hört auch auf ${l.map((a) => `„${a}“`).join(", ")}`,
+      sceneNew: "Neue Szene aus dem jetzigen Licht",
+      sceneNewTitle: "Neue Szene",
+      sceneEdit: "Szene ändern",
+      noScenes: "Noch keine Szenen.",
+      scenesInfo: "Der Schalter bestimmt, ob der Sprachassistent die Szene kennt. Neue Szenen kennt er sofort.",
+      things: (n) => (n === 1 ? "1 Gerät" : `${n} Geräte`),
+      perRoom: (n) => `${n} Szenen mit diesem Namen`,
+      lockedScene: "gesperrt, weil etwas Gesperrtes darin vorkommt",
+      turnOn: "Einschalten",
+      turnedOn: (n) => `„${n}“ eingeschaltet`,
+      foreignScene: "Diese Szene kommt aus einer anderen Integration. Das Licht darin änderst du dort, weitere Namen hier.",
+      where: "Wo",
+      morePlaces: "Weitere …",
+      pickPlace: "Wähle, wo die Szene gelten soll.",
+      lightNow: "Licht, wie es gerade ist",
+      lightStored: "Gespeichertes Licht",
+      moreLights: (n) => (n === 1 ? "1 weiteres Licht" : `${n} weitere Lichter`),
+      takeIn: "Aufnehmen",
+      leaveOut: "Weglassen",
+      brightness: (n) => `Helligkeit ${n}`,
+      withShading: "Beschattung mitspeichern",
+      noAwnings: "Markisen nie",
+      changeLight: "Licht ändern",
+      changeLightInfo: "Schaltet die Szene ein, dann stellst du sie im Raum neu ein.",
+      saveScene: "So speichern",
+      sceneFoot: "Regler und Schalter ändern das Licht im Raum gleich mit. Farbe: auf den Namen tippen.",
+      savedScene: (n) => `„${n}“ gespeichert, ab sofort per Sprache nutzbar`,
+      savedSilent: (n, l) => `„${n}“ gespeichert. Ohne ${l.join(", ")}, weil von dort gerade nichts kommt.`,
+      silent: "meldet nichts",
+      open: (n) => `${n} % offen`,
+      states: { on: "an", off: "aus", open: "offen", closed: "zu", opening: "öffnet", closing: "schließt" },
+      cmdNew: "Neuer Sprachbefehl",
+      cmdOwn: "Meine Sprachbefehle",
+      cmdNone: "Noch keine. Beschreibe in eigenen Worten, was passieren soll.",
+      cmdOthers: "Schon vorhanden",
+      cmdOthersInfo: "Skripte aus Home Assistant. Hier legst du nur fest, ob der Assistent sie nutzen darf.",
+      changedInHa: "in Home Assistant geändert, dort weiter bearbeiten",
+      noLlm: "Für neue Sprachbefehle braucht die Hauskarte ein Sprachmodell. Eintragen lässt es sich in den Optionen der Integration.",
+      cmdWhat: "Was soll passieren?",
+      cmdPh: "Beschreibe es, z. B. „Wenn wir schlafen gehen, oben alle Lichter aus“.",
+      draft: "Entwurf machen",
+      draftAgain: "Neu entwerfen",
+      drafting: "Das Sprachmodell überlegt …",
+      draftTitle: "Entwurf der KI",
+      when: "Wann ist das gemeint?",
+      happens: "Das passiert",
+      noSteps: "Keine Schritte. Beschreibe es noch einmal anders.",
+      missing: (l) => `Nicht gefunden oder nicht freigegeben: ${l.join(", ")}`,
+      dropped: "Ein Teil des Entwurfs passte nicht zu den Geräten und wurde weggelassen.",
+      tryOnce: "Einmal ausprobieren",
+      tried: "Läuft gerade einmal durch",
+      cmdFoot: "Kein fester Satz nötig: Der Assistent versteht auch andere Worte für dasselbe.",
+      steps: {
+        on: () => "Einschalten",
+        off: () => "Ausschalten",
+        brightness: (n) => `Auf ${n} % dimmen`,
+        open: () => "Öffnen",
+        close: () => "Schließen",
+        position: (n) => `Auf ${n} % offen stellen`,
+        temperature: (n) => `Auf ${n} °C stellen`,
+        scene: () => "Szene einschalten",
+        press: () => "Taste drücken",
+        wait: (n) => `${n} Sekunden warten`,
+      },
+      advice: "Empfehlungen der KI",
+      adviceInfo: "Dein Sprachmodell geht die Geräte durch und schlägt vor, was der Sprachassistent sehen sollte und was nicht.",
+      adviceTick: "Angehakt heißt: übernehmen. Was du abwählst, wird nicht wieder vorgeschlagen.",
+      adviceAsk: "Prüfen lassen",
+      adviceAgain: "Neu prüfen",
+      adviceApply: "Angehakte übernehmen",
+      adviceNone: "Alles passt, es gibt nichts zu ändern.",
+      adviceRunning: (n, m) => `Das Sprachmodell geht die Geräte durch (${n}/${m}) …`,
+      adviceSee: (l) => `Freigeben: ${l.join(", ")}`,
+      adviceHide: (l) => `Ausblenden: ${l.join(", ")}`,
+      goneTitle: (n) => (n === 1 ? "1 Freigabe ohne Gerät aufräumen" : `${n} Freigaben ohne Gerät aufräumen`),
+      goneInfo: "Diese Einträge gibt es in Home Assistant nicht mehr.",
+      thingsInfo: (n) => `Der Assistent sieht ${n} Geräte und Werte. Das Schloss sperrt ein Gerät ganz: nie per Sprache.`,
+      moreThings: (n) => `${n} weitere zeigen`,
+      lock: "Nie per Sprache",
+      lockedInfo: "Gesperrt: nie per Sprache, nie in Szenen, Befehlen oder Empfehlungen",
+      unlock: "Entsperren",
+      lockConfirm: (n) => `„${n}“ ganz für die Sprache sperren? Auch Szenen und Skripte, die es bewegen, sind dann für den Assistenten gesperrt.`,
+      unlockConfirm: (n) => `Sperre für „${n}“ aufheben? Der Assistent sieht es erst, wenn du es danach freigibst.`,
+      names: "Namen, die sich leicht verwechseln",
+      logTitle: "Verlauf",
+      logOffInfo: "Zeigt, was verstanden wurde und was der Assistent daraus gemacht hat. Nur Text, kein Ton. Bleibt in Home Assistant und wird nach der gewählten Zeit gelöscht.",
+      logOn: (n) => (n === 1 ? "1 Tag aufheben" : `${n} Tage aufheben`),
+      logDays: (n) => (n === 0 ? "nicht aufheben" : n === 1 ? "1 Tag aufheben" : `${n} Tage aufheben`),
+      logKeep: "Wie lange aufheben",
+      logKept: "Bleibt nur in Home Assistant.",
+      logClear: "Jetzt leeren",
+      logClearConfirm: "Den ganzen Verlauf löschen? Das lässt sich nicht rückgängig machen.",
+      logOffConfirm: "Verlauf ausschalten und löschen? Das lässt sich nicht rückgängig machen.",
+      logEmpty: "Noch nichts dabei.",
+      logScene: (n) => `Szene ${n}`,
+      logFailed: "hat nicht geklappt",
+      logMeant: (n) => `gemeint war ${n}`,
+      all: "Alle",
+      onlyBad: "Nur Probleme",
+      today: "Heute",
+      yesterday: "Gestern",
+      wrong: "Stimmt nicht",
+      meant: "Was war gemeint?",
+      choose: "Bitte wählen",
+      reason: "Grund:",
+      setRoom: "Raum",
+      changeNothing: "Nichts ändern",
+      why: {
+        locked: (r) => `„${r.name}“ ist für die Sprache gesperrt. Das ist so gewollt.`,
+        unavailable: (r) => `„${r.name}“ meldet sich gerade nicht.`,
+        not_seen: (r) => `Der Assistent sieht „${r.name}“ nicht.`,
+        no_room: (r) => `„${r.name}“ hat keinen Raum, deshalb hilft der Raum im Satz nicht weiter.`,
+        other_room: (r, area) => `„${r.name}“ steht im Raum ${area(r.now)}, im Satz kam ${area(r.area_id)} vor.`,
+        named: () => "Name und Raum passen. Das Sprachmodell hat sich anders entschieden, hier gibt es nichts einzustellen.",
+        misheard: () => "Das Wort wurde falsch verstanden. Dafür gibt es bewusst keine Liste; deutlicher oder näher am Gerät sprechen hilft.",
+        other_name: (r) => `„${r.alias}“ kommt bei „${r.name}“ nicht vor.`,
+      },
+      fixRoom: (a) => `Raum „${a}“ setzen`,
+      fixes: { see: () => "Freigeben", alias: (r) => `Hört auch auf „${r.alias}“` },
+    },
     sp: {
-      info: "Was der Sprachassistent hört: Stimmungen je Raum und Namen, die er leicht verwechselt. Nichts ändert sich von selbst – jede Korrektur ist ein Klick und lässt sich rückgängig machen.",
-      moods: "Stimmungen",
-      moodsInfo: "Lichtstimmungen und Szenen, nach Raum. Hat jeder Raum einer Raumgruppe dieselbe Stimmung, steht sie einmal bei der Gruppe. Angehakte stehen in der Hausbeschreibung. Weitere Namen gelten für alle Szenen dieser Stimmung.",
-      assistTip: "Für den Assistenten (steht in der Hausbeschreibung)",
-      moodPh: "weitere Namen, mit Komma getrennt – z. B. Kochlicht",
-      scenes: (n) => (n === 1 ? "1 Szene" : `${n} Szenen`),
-      noMoods: "Keine Szenen gefunden.",
       noRoom: "Ohne Raum",
       typos: "Tippfehler",
       typosInfo: "Ein Wort, das sonst im Haus anders geschrieben wird, oder ein doppeltes Wort. Die Spracherkennung schreibt die übliche Form – der Name passt dann nicht.",
@@ -240,13 +371,13 @@ const TEXT = {
         overview: "Übersicht",
         focus: "Aufräumen",
         inventory: "Bestand",
+        voice: "Sprache",
         map: "Karte",
         house: "Haus",
       },
       subs: {
         devices: "Geräte",
         functions: "Funktionen",
-        speech: "Sprache",
         duplicates: "Dubletten",
         orphans: "Verwaist",
         history: "Verlauf",
@@ -489,6 +620,7 @@ const TEXT = {
       orphans: "orphaned",
       silent: "silent",
       functions: "functions",
+      voice: "voice advice",
     },
     aiRunning: (task, n, total) => `AI checks: ${task} (${n}/${total})`,
     aiNone: "No AI review yet. “AI review” asks your language model about floors, duplicates, orphaned and silent devices – one question at a time, so the voice assistant stays free.",
@@ -626,14 +758,144 @@ const TEXT = {
     addRoom: "+ Room",
     addFloor: "+ Floor",
     saved: "Saved",
+    vo: {
+      tabs: { scenes: "Scenes", commands: "Voice commands", things: "Devices", log: "Log" },
+      noRoom: "No room",
+      forVoice: "Usable by voice",
+      edit: "Change",
+      save: "Save",
+      cancel: "Cancel",
+      close: "Close",
+      del: "Delete",
+      deleted: "Deleted. Inventory, History brings it back.",
+      delConfirm: (n) => `Delete “${n}”?`,
+      name: "Name, what you say",
+      namePh: "e.g. Movie night",
+      needName: "Please enter a name.",
+      hears: "Also listens to",
+      hearsPh: "more names, separated by commas",
+      alsoHears: (l) => `also listens to ${l.map((a) => `“${a}”`).join(", ")}`,
+      sceneNew: "New scene from the light as it is",
+      sceneNewTitle: "New scene",
+      sceneEdit: "Change scene",
+      noScenes: "No scenes yet.",
+      scenesInfo: "The switch decides whether the voice assistant knows the scene. It knows new scenes at once.",
+      things: (n) => (n === 1 ? "1 device" : `${n} devices`),
+      perRoom: (n) => `${n} scenes with this name`,
+      lockedScene: "locked, because it contains something locked",
+      turnOn: "Turn on",
+      turnedOn: (n) => `“${n}” turned on`,
+      foreignScene: "This scene comes from another integration. Change its light there, more names here.",
+      where: "Where",
+      morePlaces: "More …",
+      pickPlace: "Choose where the scene applies.",
+      lightNow: "Light as it is now",
+      lightStored: "Stored light",
+      moreLights: (n) => (n === 1 ? "1 more light" : `${n} more lights`),
+      takeIn: "Add",
+      leaveOut: "Leave out",
+      brightness: (n) => `Brightness ${n}`,
+      withShading: "Store shading too",
+      noAwnings: "Never awnings",
+      changeLight: "Change the light",
+      changeLightInfo: "Turns the scene on, then you set it anew in the room.",
+      saveScene: "Save like this",
+      sceneFoot: "Sliders and switches change the light in the room right away. Colour: tap the name.",
+      savedScene: (n) => `“${n}” saved, usable by voice at once`,
+      savedSilent: (n, l) => `“${n}” saved. Without ${l.join(", ")}, which reports nothing right now.`,
+      silent: "reports nothing",
+      open: (n) => `${n} % open`,
+      states: { on: "on", off: "off", open: "open", closed: "closed", opening: "opening", closing: "closing" },
+      cmdNew: "New voice command",
+      cmdOwn: "My voice commands",
+      cmdNone: "None yet. Describe in your own words what should happen.",
+      cmdOthers: "Already there",
+      cmdOthersInfo: "Scripts from Home Assistant. Here you only decide whether the assistant may use them.",
+      changedInHa: "changed in Home Assistant, edit it there",
+      noLlm: "New voice commands need a language model. Set it in the options of the integration.",
+      cmdWhat: "What should happen?",
+      cmdPh: "Describe it, e.g. “When we go to bed, all lights upstairs off”.",
+      draft: "Make a draft",
+      draftAgain: "Draft again",
+      drafting: "The language model is thinking …",
+      draftTitle: "Draft by the AI",
+      when: "When is this meant?",
+      happens: "What happens",
+      noSteps: "No steps. Describe it in another way.",
+      missing: (l) => `Not found or not released: ${l.join(", ")}`,
+      dropped: "Part of the draft did not fit the devices and was left out.",
+      tryOnce: "Try it once",
+      tried: "Running once",
+      cmdFoot: "No fixed sentence needed: the assistant also understands other words for the same thing.",
+      steps: {
+        on: () => "Turn on",
+        off: () => "Turn off",
+        brightness: (n) => `Dim to ${n} %`,
+        open: () => "Open",
+        close: () => "Close",
+        position: (n) => `Set to ${n} % open`,
+        temperature: (n) => `Set to ${n} °`,
+        scene: () => "Turn on scene",
+        press: () => "Press button",
+        wait: (n) => `Wait ${n} seconds`,
+      },
+      advice: "Advice by the AI",
+      adviceInfo: "Your language model goes through the devices and suggests what the voice assistant should see and what not.",
+      adviceTick: "Ticked means: take over. What you untick is not suggested again.",
+      adviceAsk: "Check",
+      adviceAgain: "Check again",
+      adviceApply: "Take over ticked",
+      adviceNone: "All fine, nothing to change.",
+      adviceRunning: (n, m) => `The language model goes through the devices (${n}/${m}) …`,
+      adviceSee: (l) => `Release: ${l.join(", ")}`,
+      adviceHide: (l) => `Hide: ${l.join(", ")}`,
+      goneTitle: (n) => (n === 1 ? "Clean up 1 release without a device" : `Clean up ${n} releases without a device`),
+      goneInfo: "These entries no longer exist in Home Assistant.",
+      thingsInfo: (n) => `The assistant sees ${n} devices and values. The lock shuts a device off completely: never by voice.`,
+      moreThings: (n) => `show ${n} more`,
+      lock: "Never by voice",
+      lockedInfo: "Locked: never by voice, never in scenes, commands or advice",
+      unlock: "Unlock",
+      lockConfirm: (n) => `Lock “${n}” for voice completely? Scenes and scripts that move it are then locked for the assistant too.`,
+      unlockConfirm: (n) => `Unlock “${n}”? The assistant sees it only after you release it.`,
+      names: "Names that are easily mixed up",
+      logTitle: "Log",
+      logOffInfo: "Shows what was understood and what the assistant made of it. Text only, no sound. Stays in Home Assistant and is deleted after the chosen time.",
+      logOn: (n) => (n === 1 ? "Keep 1 day" : `Keep ${n} days`),
+      logDays: (n) => (n === 0 ? "do not keep" : n === 1 ? "keep 1 day" : `keep ${n} days`),
+      logKeep: "How long to keep it",
+      logKept: "Stays in Home Assistant only.",
+      logClear: "Clear now",
+      logClearConfirm: "Delete the whole log? This cannot be undone.",
+      logOffConfirm: "Turn the log off and delete it? This cannot be undone.",
+      logEmpty: "Nothing here yet.",
+      logScene: (n) => `scene ${n}`,
+      logFailed: "did not work",
+      logMeant: (n) => `${n} was meant`,
+      all: "All",
+      onlyBad: "Problems only",
+      today: "Today",
+      yesterday: "Yesterday",
+      wrong: "Not right",
+      meant: "What was meant?",
+      choose: "Please choose",
+      reason: "Reason:",
+      setRoom: "Room",
+      changeNothing: "Change nothing",
+      why: {
+        locked: (r) => `“${r.name}” is locked for voice. That is on purpose.`,
+        unavailable: (r) => `“${r.name}” does not report right now.`,
+        not_seen: (r) => `The assistant does not see “${r.name}”.`,
+        no_room: (r) => `“${r.name}” has no room, so the room in the sentence does not help.`,
+        other_room: (r, area) => `“${r.name}” is in ${area(r.now)}, the sentence said ${area(r.area_id)}.`,
+        named: () => "Name and room fit. The language model decided otherwise, there is nothing to set here.",
+        misheard: () => "The word was misheard. There is no list for that on purpose; speaking more clearly or closer to the device helps.",
+        other_name: (r) => `“${r.alias}” is not a name of “${r.name}”.`,
+      },
+      fixRoom: (a) => `Set room “${a}”`,
+      fixes: { see: () => "Release", alias: (r) => `Also listen to “${r.alias}”` },
+    },
     sp: {
-      info: "What the voice assistant hears: moods per room and names it easily mixes up. Nothing changes by itself – every correction is one click and can be undone.",
-      moods: "Moods",
-      moodsInfo: "Light moods and scenes by room. When every room of a room group has the same mood, it is listed once for the group. Ticked ones are in the house description. More names apply to all scenes of the mood.",
-      assistTip: "For the assistant (in the house description)",
-      moodPh: "more names, separated by commas – e.g. cooking light",
-      scenes: (n) => (n === 1 ? "1 scene" : `${n} scenes`),
-      noMoods: "No scenes found.",
       noRoom: "No room",
       typos: "Typos",
       typosInfo: "A word written differently elsewhere in the house, or a doubled word. Speech recognition writes the usual form – then the name does not match.",
@@ -689,13 +951,13 @@ const TEXT = {
         overview: "Overview",
         focus: "Clean up",
         inventory: "Inventory",
+        voice: "Voice",
         map: "Map",
         house: "House",
       },
       subs: {
         devices: "Devices",
         functions: "Functions",
-        speech: "Speech",
         duplicates: "Duplicates",
         orphans: "Orphaned",
         history: "History",
@@ -902,7 +1164,7 @@ const TEXT = {
 };
 
 // Set by the release script together with manifest.json; compared with the server to spot a stale page.
-const PANEL_VERSION = "0.17.1";
+const PANEL_VERSION = "0.18.0";
 
 const KIND_ICON = {
   light: "💡", shading: "⛱️", window: "🪟", door: "🚪", socket: "🔌", switch: "🔘", heating: "🌡️", fan: "🌀",
@@ -965,13 +1227,14 @@ const KIND_MDI = {
 const ICON = {
   "st:assistant": ["account-voice", "🗣️"], "st:ha": ["home-outline", "🏠"], "st:hidden": ["eye-off-outline", "🙈"], "st:disabled": ["cancel", "⛔"],
   "role:control": ["gesture-tap", "🎛️"], "role:measure": ["chart-line-variant", "📈"], "role:technical": ["wrench-outline", "🔧"], "role:other": ["dots-horizontal", "▫️"],
-  "sec:overview": ["view-dashboard-outline", "🏁"], "sec:focus": ["broom", "🧹"], "sec:inventory": ["format-list-bulleted", "📦"],
+  "sec:overview": ["view-dashboard-outline", "🏁"], "sec:focus": ["broom", "🧹"], "sec:inventory": ["format-list-bulleted", "📦"], "sec:voice": ["microphone-message", "🎙️"],
   "sec:map": ["floor-plan", "🗺️"], "sec:house": ["home-city-outline", "🏠"],
   ai: ["creation", "✨"], sugs: ["playlist-check", "☑"], info: ["information-outline", "ⓘ"], warn: ["alert-outline", "⚠"],
   area: ["map-marker-outline", "📍"], name: ["form-textbox", "✏"], aliases: ["tag-outline", "🏷"], arrow: ["arrow-right", "→"],
   map: ["map-outline", "🗺"], archive: ["archive-outline", "📦"], removed: ["delete-outline", "🗑"], done: ["check-circle-outline", "✓"],
   todo: ["circle-outline", "•"], check: ["check", "✓"], eye: ["eye-outline", "👁"], palette: ["palette-outline", "🎨"],
   standalone: ["puzzle-outline", "🧩"], party: ["party-popper", "🎉"], edit: ["pencil-outline", "✏"], restore: ["restore", "↺"],
+  plus: ["plus", "+"], play: ["play", "▶"], close: ["close", "×"], lock: ["lock-outline", "🔒"], unlock: ["lock-open-variant-outline", "🔓"], clock: ["clock-outline", "⏱"],
   spell: ["spellcheck", "abc"], hear: ["ear-hearing", "👂"],
   fns: ["view-list-outline", "☰"], menu: ["menu", "☰"], convert: ["swap-horizontal", "⇄"], move: ["cursor-move", "✥"], draw: ["vector-square-edit", "▭"], valve: ["valve", "🚰"],
 };
@@ -1000,9 +1263,10 @@ const keepOpen = (key, open) => `data-keep="${esc(key)}" data-def="${open ? 1 : 
 const TOGGLE_DOMAINS = new Set(["light", "switch", "fan", "input_boolean", "siren", "humidifier"]);
 const ACTIVE_STATES = new Set(["on", "open", "opening", "closing", "playing", "heat", "cool", "heat_cool", "auto", "dry", "fan_only", "unlocked", "unlocking"]);
 
-const SECTIONS = ["overview", "focus", "inventory", "map", "house"];
+const SECTIONS = ["overview", "focus", "inventory", "voice", "map", "house"];
 const SECTION_ICON = new Proxy({}, { get: (_, sec) => ic(`sec:${String(sec)}`) });
-const SUBS = ["devices", "functions", "speech", "duplicates", "orphans", "history"];
+const SUBS = ["devices", "functions", "duplicates", "orphans", "history"];
+const VOICE_TABS = ["scenes", "commands", "things", "log"];
 // kinds HA can show a switch as (its own "Show as"); only then does the assistant understand "light …"
 const KIND_DOMAIN = { light: "light", shading: "cover", fan: "fan", lock: "lock", water: "valve" };
 const SWITCH_PICKS = ["light", "socket", "shading", "fan", "heating", "water"];
@@ -1019,6 +1283,7 @@ class HauskartePanel extends HTMLElement {
     this._editMode = "rooms";
     this._section = null;
     this._sub = "devices";
+    this._voiceTab = "scenes";
     this._devFilter = "";
     this._lazy = new Map();
     this._fnSort = "room";
@@ -1078,6 +1343,15 @@ class HauskartePanel extends HTMLElement {
       const text = this._fmt(el.dataset.stateEntity);
       if (el.textContent !== text) el.textContent = text;
     });
+    // the scene editor follows the light in the room; a slider being dragged is left alone
+    root.querySelectorAll('.vrow[data-vlive]:not([data-vlive=""])').forEach((el) => {
+      const id = el.dataset.vlive;
+      el.querySelector(".vval").textContent = this._liveText(id);
+      const dim = el.querySelector("[data-vdim]");
+      if (dim && !dim.matches(":active")) dim.value = this._percent(id);
+      const sw = el.querySelector("[data-vsw]");
+      if (sw) sw.checked = this._hass.states[id]?.state === "on";
+    });
     const stateIcon = customElements.get("ha-state-icon");
     root.querySelectorAll(".pin[data-entity]").forEach((pin) => {
       const id = pin.dataset.entity;
@@ -1123,6 +1397,7 @@ class HauskartePanel extends HTMLElement {
     }
     // a background run just finished: lists loaded on their own fetch its results again
     if (this._wasRunning && !this._data.progress.running) this._exposure = null;
+    if (this._section === "voice" && this._voice && (this._wasRunning || !this._data.progress.running)) await this._loadVoice();
     this._wasRunning = this._data.progress.running;
     // while something runs the page polls; do not rebuild it under the user's fingers
     const focused = this.shadowRoot.activeElement;
@@ -1161,6 +1436,7 @@ class HauskartePanel extends HTMLElement {
       <dialog id="icondlg"></dialog>`;
     this.shadowRoot.addEventListener("click", (ev) => this._click(ev));
     this.shadowRoot.addEventListener("input", (ev) => {
+      if (this._voiceInput(ev.target)) return;
       if (ev.target.id === "icon-mdi") {
         this._iconPreview();
         return;
@@ -1195,6 +1471,7 @@ class HauskartePanel extends HTMLElement {
     this.shadowRoot.addEventListener("pointermove", (ev) => this._pointerMove(ev));
     this.shadowRoot.addEventListener("pointerup", (ev) => this._pointerUp(ev));
     this.shadowRoot.addEventListener("change", (ev) => {
+      if (this._voiceChange(ev.target)) return;
       if (ev.target.dataset.iconfile !== undefined) {
         this._uploadIcon(ev.target);
         return;
@@ -1459,13 +1736,15 @@ class HauskartePanel extends HTMLElement {
         ${badges[sec] ? `<span class="sbadge">${badges[sec]}</span>` : ""}</button>`,
     ).join("");
     this.shadowRoot.querySelector("#status").innerHTML = this._progressHtml();
-    const subCount = { duplicates: c.dups, orphans: c.orphans, speech: c.names };
+    const subCount = { duplicates: c.dups, orphans: c.orphans };
     this.shadowRoot.querySelector("#tabs").innerHTML =
       this._section === "inventory"
         ? `<div class="chips subs">${SUBS.map(
             (s) => `<button data-sub="${s}" class="chip ${this._tab === s ? "active" : ""}">${esc(t.nav.subs[s])}${subCount[s] ? ` <span class="count">${subCount[s]}</span>` : ""}</button>`,
           ).join("")}</div>`
-        : "";
+        : this._section === "voice"
+          ? `<div class="chips subs">${VOICE_TABS.map((s) => `<button data-voicetab="${s}" class="chip ${this._voiceTab === s ? "active" : ""}">${esc(t.vo.tabs[s])}</button>`).join("")}</div>`
+          : "";
     this.shadowRoot.querySelector("#tools").innerHTML = this._toolsHtml(c);
     const search = this.shadowRoot.querySelector("#search");
     if (search) search.value = this._search;
@@ -1517,6 +1796,8 @@ class HauskartePanel extends HTMLElement {
           <span class="grow"></span>
           <button data-act="archive-orphans" class="secondary" title="${esc(t.archiveTip)}">${ic("archive")} ${esc(t.archiveIn)}</button>
           <button data-act="remove-orphans" class="secondary danger">${esc(t.removeSelected)}</button>`;
+      case "voice":
+        return this._voiceTab === "things" ? search : "";
       case "history":
         return `<span class="grow"></span><button data-act="undo" class="secondary">${esc(t.undo)}</button>`;
       default:
@@ -1533,7 +1814,7 @@ class HauskartePanel extends HTMLElement {
       duplicates: () => `<div class="info">${esc(this._t.stepInfo.duplicates)}</div>${this._duplicatesHtml()}`,
       orphans: () => (this._archiveView ? this._archiveHtml("entity") : this._orphansHtml()),
       history: () => this._historyHtml(),
-      speech: () => this._speechHtml(),
+      voice: () => this._voiceHtml(),
       house: () => this._houseHtml(),
     };
     if (this._tab === "map") return this._renderMap(list);
@@ -1581,35 +1862,633 @@ class HauskartePanel extends HTMLElement {
     return html;
   }
 
-  // ---- speech: moods per room, and names a voice assistant mixes up ------------------
+  // ---- voice: scenes, commands, devices, log -------------------------------------------
 
-  _speechHtml() {
+  async _loadVoice() {
+    try {
+      this._voice = await this._ws("voice");
+    } catch (err) {
+      this._toast(err.message || String(err));
+    }
+  }
+
+  // Lists that come on their own: fetched once when a tab first needs them.
+  _need(what) {
+    if (this[`_${what}`]) return true;
+    const flag = `_${what}Loading`;
+    if (!this[flag]) {
+      this[flag] = true;
+      const got = what === "voice" ? this._loadVoice() : this._ws(what === "log" ? "voice_log" : what).then((r) => (this[`_${what}`] = r));
+      got.then(
+        () => {
+          this[flag] = false;
+          if (this._section === "voice" && this[`_${what}`]) this._render();
+        },
+        (err) => {
+          this[flag] = false;
+          this._toast(err.message || String(err));
+        },
+      );
+    }
+    return false;
+  }
+
+  _voiceHtml() {
+    const tab = this._voiceTab;
+    const need = { scenes: ["voice"], commands: ["voice"], things: ["voice", "exposure"], log: ["log", "exposure"] }[tab];
+    if (need.map((w) => this._need(w)).includes(false)) return `<p class="muted running">${esc(this._t.assist.loading)}</p>`;
+    const html = { scenes: () => this._scenesHtml(), commands: () => this._commandsHtml(), things: () => this._thingsHtml(), log: () => this._logHtml() }[tab]();
+    return `<div class="voice">${html}</div>`;
+  }
+
+  // The same row everywhere in this section: symbol, name with a line below, then what can be done with it.
+  _vrow(icon, name, sub, tail = "", extra = "") {
+    return `<div class="vrow" ${extra}><span class="kicon small">${icon}</span>
+      <div class="ename"><b>${name}</b>${sub ? `<span class="muted small">${sub}</span>` : ""}</div>${tail}</div>`;
+  }
+
+  _vswitch(attr, on, label) {
+    return `<input type="checkbox" role="switch" class="sw" ${attr} ${on ? "checked" : ""} title="${esc(label)}" aria-label="${esc(label)}">`;
+  }
+
+  _vicon(act, icon, label, attrs = "") {
+    return `<button data-act="${act}" class="icon" title="${esc(label)}" aria-label="${esc(label)}" ${attrs}>${ic(icon)}</button>`;
+  }
+
+  // --- scenes
+
+  _scenesHtml() {
+    const v = this._t.vo;
+    if (this._ed) return this._sceneEditHtml();
+    const scenes = this._voice.scenes;
+    const places = this._data.moods || [];
+    const row = (m) => {
+      const first = scenes[m.entity_ids[0]] || {};
+      const one = m.entity_ids.length === 1;
+      const locked = m.entity_ids.some((e) => scenes[e]?.locked);
+      const sub = [one ? (first.count ? v.things(first.count) : "") : v.perRoom(m.entity_ids.length), m.aliases.length ? v.alsoHears(m.aliases) : "", locked ? v.lockedScene : ""];
+      const icon = first.icon && customElements.get("ha-icon") ? `<ha-icon class="ic" icon="${esc(first.icon)}"></ha-icon>` : kindIcon("scene");
+      return this._vrow(icon, esc(m.name), esc(sub.filter(Boolean).join(" · ")),
+        `<div class="vtail"><button data-act="v-scene-on" data-key="${esc(m.key)}" class="secondary small vplay" title="${esc(v.turnOn)}" aria-label="${esc(v.turnOn)}">${ic("play")}<span> ${esc(v.turnOn)}</span></button>
+          ${this._vicon("v-scene-edit", "edit", v.edit, `data-key="${esc(m.key)}"`)}
+          ${locked ? ic("lock") : this._vswitch(`data-mood-exposed="${esc(m.key)}"`, m.exposed, v.forVoice)}</div>`);
+    };
+    return `<button data-act="v-scene-new" class="wide big">${ic("plus")} ${esc(v.sceneNew)}</button>
+      ${places.length
+        ? places
+            .map((p) => `<div class="card"><h2>${esc(p.name || v.noRoom)}</h2>${p.rooms.length ? `<p class="muted small">${esc(p.rooms.join(", "))}</p>` : ""}${p.moods.map(row).join("")}</div>`)
+            .join("")
+        : `<p class="muted">${esc(v.noScenes)}</p>`}
+      <p class="muted small">${esc(v.scenesInfo)}</p>`;
+  }
+
+  // The place where the light is on now; a small room fully lit beats a large group with one lamp.
+  _bestPlace() {
+    let best = null;
+    let score = 0;
+    for (const p of this._voice.places) {
+      const on = p.lights.filter((l) => this._hass.states[l.entity_id]?.state === "on").length;
+      const s = p.lights.length ? (on * on) / p.lights.length : 0;
+      if (s > score) [best, score] = [p, s];
+    }
+    return best;
+  }
+
+  async _sceneOpen(mood) {
+    const ed = { n: (this._edNo = (this._edNo || 0) + 1), mood, name: "", aliases: "", picked: [], names: {}, live: true, own: true, place: null };
+    if (!mood) this._scenePlace(ed, this._bestPlace());
+    else {
+      const id = mood.entity_ids[0];
+      Object.assign(ed, { name: mood.name, aliases: mood.aliases.join(", "), live: false, own: mood.entity_ids.length === 1 && !!this._voice.scenes[id]?.own });
+      if (ed.own) {
+        const got = await this._ws("scene_get", { entity_id: id });
+        ed.entity_id = id;
+        ed.name = got.name;
+        ed.picked = got.items.map((i) => i.entity_id);
+        ed.stored = Object.fromEntries(got.items.map((i) => [i.entity_id, i.stored]));
+        ed.names = Object.fromEntries(got.items.map((i) => [i.entity_id, i.name]));
+        // the smallest place that holds most of it
+        const hits = (p) => [...p.lights, ...p.more, ...p.covers].filter((x) => ed.picked.includes(x.entity_id)).length;
+        ed.place = [...this._voice.places].sort((a, b) => hits(b) - hits(a) || a.area_ids.length - b.area_ids.length)[0]?.key || null;
+      }
+    }
+    this._ed = ed;
+    this._renderList();
+    window.scrollTo({ top: 0 });
+  }
+
+  _scenePlace(ed, place) {
+    ed.place = place?.key || null;
+    ed.picked = place ? place.lights.map((l) => l.entity_id) : [];
+  }
+
+  _storedText(s) {
+    const v = this._t.vo;
+    if (s.current_position !== undefined) return v.open(s.current_position);
+    if (s.state === "on" && s.brightness) return `${Math.round((s.brightness / 255) * 100)} %`;
+    return v.states[s.state] || s.state;
+  }
+
+  _liveText(id) {
+    const st = this._hass.states[id];
+    const v = this._t.vo;
+    if (!st || st.state === "unavailable" || st.state === "unknown") return v.silent;
+    if (id.startsWith("cover.")) return typeof st.attributes.current_position === "number" ? v.open(st.attributes.current_position) : v.states[st.state] || st.state;
+    return this._storedText({ state: st.state, brightness: st.attributes.brightness });
+  }
+
+  _dimmable(id) {
+    const modes = this._hass.states[id]?.attributes?.supported_color_modes;
+    return Array.isArray(modes) && modes.some((m) => m !== "onoff");
+  }
+
+  _percent(id) {
+    const st = this._hass.states[id];
+    return st?.state === "on" ? Math.round(((st.attributes.brightness ?? 255) / 255) * 100) : 0;
+  }
+
+  _sceneEditHtml() {
+    const v = this._t.vo;
+    const ed = this._ed;
+    const places = this._voice.places;
+    const place = places.find((p) => p.key === ed.place);
+    const field = (key, label, value, ph = "") =>
+      `<label class="vlab">${esc(label)}<input data-ved="${key}" data-n="${ed.n}" value="${esc(value)}" placeholder="${esc(ph)}" maxlength="${key === "name" ? 60 : 300}"></label>`;
+    let html = `<div class="card"><h2>${esc(ed.mood ? v.sceneEdit : v.sceneNewTitle)}</h2>`;
+    html += ed.own ? field("name", v.name, ed.name, v.namePh) : `<p><b>${esc(ed.name)}</b></p><p class="muted small">${esc(v.foreignScene)}</p>`;
+    if (ed.mood) html += field("aliases", v.hears, ed.aliases, v.hearsPh);
+    if (ed.own) {
+      if (!ed.mood) {
+        const near = [...places].sort((a, b) => (b.key === ed.place) - (a.key === ed.place) || b.key.startsWith("group:") - a.key.startsWith("group:"));
+        const chips = places.length > 7 ? near.slice(0, 5) : places;
+        const rest = places.filter((p) => !chips.includes(p));
+        html += `<div class="vlab">${esc(v.where)}</div><div class="chips">${chips
+          .map((p) => `<button data-act="v-place" data-key="${esc(p.key)}" class="chip ${p.key === ed.place ? "active" : ""}">${esc(p.name)}</button>`)
+          .join("")}${rest.length
+            ? `<select data-vplace="1" aria-label="${esc(v.morePlaces)}"><option value="">${esc(v.morePlaces)}</option>${rest.map((p) => `<option value="${esc(p.key)}">${esc(p.name)}</option>`).join("")}</select>`
+            : ""}</div>`;
+      }
+      const all = place ? [...place.lights, ...place.more] : [];
+      const covers = place?.covers || [];
+      const name = (id) => [...all, ...covers].find((x) => x.entity_id === id)?.name || ed.names[id] || id;
+      const row = (id) => {
+        const light = !id.startsWith("cover.");
+        const on = this._hass.states[id]?.state === "on";
+        const tail = ed.live && light
+          ? `${this._dimmable(id) ? `<input type="range" min="0" max="100" value="${this._percent(id)}" data-vdim="${esc(id)}" aria-label="${esc(v.brightness(name(id)))}">` : ""}${this._vswitch(`data-vsw="${esc(id)}"`, on, name(id))}`
+          : "";
+        const text = ed.live ? this._liveText(id) : this._storedText(ed.stored[id] || { state: "" });
+        return `<div class="vrow" data-vlive="${ed.live ? esc(id) : ""}"><span class="kicon small">${kindIcon(light ? "light" : "shading")}</span>
+          <div class="ename"><b ${ed.live ? `data-more-info="${esc(id)}" class="tap"` : ""}>${esc(name(id))}</b><span class="muted small vval">${esc(text)}</span></div>
+          <div class="vtail">${tail}${this._vicon("v-drop", "close", v.leaveOut, `data-eid="${esc(id)}"`)}</div></div>`;
+      };
+      const lights = ed.picked.filter((id) => !id.startsWith("cover."));
+      const shades = ed.picked.filter((id) => id.startsWith("cover."));
+      const more = all.filter((x) => !ed.picked.includes(x.entity_id));
+      if (ed.picked.length || place) {
+        html += `<h3 class="wizsec">${esc(ed.live ? v.lightNow : v.lightStored)}</h3>${lights.map(row).join("")}`;
+        if (ed.live) {
+          if (more.length)
+            html += `<details ${keepOpen(`vmore:${ed.n}`, false)}><summary>${esc(v.moreLights(more.length))}</summary>${more
+              .map((x) => this._vrow(kindIcon("light"), esc(x.name), "", this._vicon("v-add", "plus", v.takeIn, `data-eid="${esc(x.entity_id)}"`)))
+              .join("")}</details>`;
+          if (covers.length || shades.length)
+            html += this._vrow(kindIcon("shading"), esc(v.withShading), esc(v.noAwnings), this._vswitch('data-vshades="1"', shades.length > 0, v.withShading));
+        }
+        html += shades.map(row).join("");
+      } else html += `<p class="muted">${esc(v.pickPlace)}</p>`;
+      if (!ed.live) html += `<div class="row"><button data-act="v-scene-live" class="secondary">${esc(v.changeLight)}</button><span class="muted small grow">${esc(v.changeLightInfo)}</span></div>`;
+    }
+    html += `<div class="row vacts"><button data-act="v-scene-save">${esc(ed.mood ? v.save : v.saveScene)}</button>
+      <button data-act="v-cancel" class="secondary">${esc(v.cancel)}</button><span class="grow"></span>
+      ${ed.entity_id ? `<button data-act="v-scene-delete" class="flat danger">${esc(v.del)}</button>` : ""}</div>
+      ${ed.live ? `<p class="muted small">${esc(v.sceneFoot)}</p>` : ""}</div>`;
+    return html;
+  }
+
+  // --- commands
+
+  _stepsHtml(steps, edit) {
+    const v = this._t.vo;
+    return steps
+      .map((s, i) => {
+        const dom = s.targets.every((x) => x.entity_id.startsWith("light.")) ? "light" : s.targets.every((x) => x.entity_id.startsWith("cover.")) ? "shading" : s.do === "scene" ? "scene" : s.do === "temperature" ? "heating" : s.do === "press" ? "button" : "switch";
+        const chips = s.targets
+          .map((x, j) => (edit ? `<button data-act="v-target-drop" data-i="${i}" data-j="${j}" class="chip small" title="${esc(v.leaveOut)}">${esc(x.name)} ${ic("close")}</button>` : esc(x.name)))
+          .join(edit ? "" : ", ");
+        return `<div class="vrow"><span class="kicon small">${s.do === "wait" ? ic("clock") : kindIcon(dom)}</span>
+          <div class="ename"><b>${esc(v.steps[s.do](s.value))}</b>${chips ? `<div class="${edit ? "chips" : "muted small"}">${chips}</div>` : ""}</div>
+          ${edit ? this._vicon("v-step-drop", "close", v.leaveOut, `data-i="${i}"`) : ""}</div>`;
+      })
+      .join("");
+  }
+
+  _commandsHtml() {
+    const v = this._t.vo;
+    if (this._cmd) return this._commandEditHtml();
+    const own = this._voice.commands.filter((c) => c.own);
+    const others = this._voice.commands.filter((c) => !c.own);
+    const sum = (c) => (c.steps || []).map((s) => `${v.steps[s.do](s.value)}${s.targets.length ? `: ${s.targets.map((x) => x.name).join(", ")}` : ""}`).join(" · ");
+    const row = (c) => this._vrow(kindIcon("script"), esc(c.name),
+      esc([c.own ? sum(c) : c.when, c.changed ? v.changedInHa : "", c.locked ? v.lockedScene : ""].filter(Boolean).join(" · ")),
+      `<div class="vtail">${c.own && !c.changed ? this._vicon("v-cmd-edit", "edit", v.edit, `data-eid="${esc(c.entity_id)}"`) : ""}
+        ${c.locked ? ic("lock") : this._vswitch(`data-vsee="${esc(c.entity_id)}"`, c.exposed, v.forVoice)}</div>`);
+    return `<button data-act="v-cmd-new" class="wide big" ${this._data.llm ? "" : "disabled"}>${ic("plus")} ${esc(v.cmdNew)}</button>
+      ${this._data.llm ? "" : `<div class="info">${esc(v.noLlm)}</div>`}
+      <div class="card"><h2>${esc(v.cmdOwn)}</h2>${own.map(row).join("") || `<p class="muted">${esc(v.cmdNone)}</p>`}</div>
+      ${others.length ? `<div class="card"><h2>${esc(v.cmdOthers)}</h2><p class="muted small">${esc(v.cmdOthersInfo)}</p>${others.map(row).join("")}</div>` : ""}`;
+  }
+
+  _commandEditHtml() {
+    const v = this._t.vo;
+    const c = this._cmd;
+    let html = `<div class="card"><h2>${esc(v.cmdWhat)}</h2>
+      <textarea data-vcmd="text" data-n="${c.n}" rows="3" maxlength="1000" placeholder="${esc(v.cmdPh)}">${esc(c.text)}</textarea>
+      <div class="row vacts"><button data-act="v-cmd-draft" class="${c.steps ? "secondary" : ""} ai">${ic("ai")} ${esc(c.steps ? v.draftAgain : v.draft)}</button>
+        ${c.steps ? "" : `<button data-act="v-cancel" class="secondary">${esc(v.cancel)}</button>`}
+        ${c.asking ? `<span class="running">${esc(v.drafting)}</span>` : ""}</div></div>`;
+    if (!c.steps) return html;
+    const field = (key, label, value) => `<label class="vlab">${esc(label)}<input data-vcmd="${key}" data-n="${c.n}" value="${esc(value)}" maxlength="${key === "name" ? 60 : 300}"></label>`;
+    html += `<div class="card">${c.entity_id ? "" : `<h2>${ic("ai")} ${esc(v.draftTitle)}</h2>`}
+      ${field("name", v.name, c.name)}${field("when", v.when, c.when)}
+      ${c.entity_id ? field("aliases", v.hears, c.aliases) : ""}
+      <h3 class="wizsec">${esc(v.happens)}</h3>${this._stepsHtml(c.steps, true) || `<p class="muted">${esc(v.noSteps)}</p>`}
+      ${c.missing?.length ? `<div class="info warn">${esc(v.missing(c.missing))}</div>` : ""}
+      ${c.dropped ? `<p class="muted small">${esc(v.dropped)}</p>` : ""}
+      <div class="row vacts"><button data-act="v-cmd-save" ${c.steps.length ? "" : "disabled"}>${esc(v.save)}</button>
+        <button data-act="v-cmd-test" class="secondary" ${c.steps.length ? "" : "disabled"}>${esc(v.tryOnce)}</button>
+        <button data-act="v-cancel" class="secondary">${esc(v.cancel)}</button><span class="grow"></span>
+        ${c.entity_id ? `<button data-act="v-cmd-delete" class="flat danger">${esc(v.del)}</button>` : ""}</div>
+      <p class="muted small">${esc(v.cmdFoot)}</p></div>`;
+    return html;
+  }
+
+  // --- devices: what the assistant sees
+
+  _adviceHtml() {
+    const v = this._t.vo;
+    const a = this._voice.advice;
+    const p = this._data.progress;
+    if (p.running && p.task === "voice") return `<div class="card aicard running">${ic("ai")} ${esc(v.adviceRunning(p.done, p.total))}</div>`;
+    const lines = [
+      ...(a.gone.length ? [{ see: false, reason: v.goneInfo, gone: true, items: a.gone.map((e) => ({ entity_id: e, name: e })) }] : []),
+      ...a.changes,
+    ];
+    const ask = this._data.llm ? `<button data-act="v-advice" class="secondary ai" ${p.running ? "disabled" : ""}>${ic("ai")} ${esc(a.at ? v.adviceAgain : v.adviceAsk)}</button>` : "";
+    if (!lines.length)
+      return `<div class="card"><h2>${ic("ai")} ${esc(v.advice)}</h2><p class="muted">${esc(a.at ? v.adviceNone : v.adviceInfo)}</p><div class="row">${ask}</div></div>`;
+    return `<div class="card aicard"><h2>${ic("ai")} ${esc(v.advice)}</h2><p class="muted small">${esc(v.adviceTick)}</p>
+      ${lines
+        .map((c) => `<label class="vrow"><input type="checkbox" checked data-vadvice="${c.gone ? "gone" : c.see ? "see" : "hide"}" data-ids="${esc(c.items.map((i) => i.entity_id).join(","))}">
+          <div class="ename"><b>${esc(c.gone ? v.goneTitle(c.items.length) : (c.see ? v.adviceSee : v.adviceHide)(c.items.map((i) => i.name)))}</b><span class="muted small">${esc(c.reason)}</span></div></label>`)
+        .join("")}
+      <div class="row vacts"><button data-act="v-advice-apply">${esc(v.adviceApply)}</button>${ask}</div></div>`;
+  }
+
+  _thingsHtml() {
+    const t = this._t;
+    const v = t.vo;
+    const s = this._search;
+    const list = this._exposure.entities.filter((x) => !["scene", "script", "automation"].includes(x.domain) && x.status !== "disabled");
+    const match = (x) => !s || [x.name, x.area, x.device, t.kinds[x.kind], ...x.aliases].join(" ").toLowerCase().includes(s);
+    const open = list.filter((x) => !x.locked && match(x));
+    const rooms = new Map();
+    const at = (x) => {
+      const key = x.area_id || "";
+      if (!rooms.has(key)) rooms.set(key, { name: x.area || v.noRoom, on: [], off: [], locked: new Map() });
+      return rooms.get(key);
+    };
+    for (const x of open) {
+      if (x.status === "assistant") at(x).on.push(x);
+      else if (x.status === "ha" && !x.quiet && !x.technical && (x.role === "control" || s)) at(x).off.push(x);
+    }
+    for (const x of list) if (x.locked && match(x)) at(x).locked.set(x.device || x.entity_id, x);
+    const row = (x) => this._vrow(kindIcon(x.kind), esc(x.name), esc([t.kinds[x.kind], x.aliases.length ? v.alsoHears(x.aliases) : ""].filter(Boolean).join(" · ")),
+      `<div class="vtail">${this._vicon("v-lock", "unlock", v.lock, `data-eid="${esc(x.entity_id)}" data-name="${esc(x.device || x.name)}"`)}
+        ${this._vswitch(`data-vsee="${esc(x.entity_id)}"`, x.status === "assistant", v.forVoice)}</div>`);
+    const cards = [...rooms]
+      .sort(([a], [b]) => (a === "") - (b === ""))
+      .map(([key, r]) => `<div class="card"><h2>${esc(r.name)}</h2>${r.on.map(row).join("")}
+        ${[...r.locked.values()].map((x) => this._vrow(ic("lock"), esc(x.device || x.name), esc(v.lockedInfo),
+          `<button data-act="v-unlock" data-eid="${esc(x.entity_id)}" data-name="${esc(x.device || x.name)}" class="flat">${esc(v.unlock)}</button>`)).join("")}
+        ${r.off.length ? (s ? r.off.map(row).join("") : `<details ${keepOpen(`voff:${key}`, !r.on.length && !r.locked.size)}><summary>${esc(v.moreThings(r.off.length))}</summary>${r.off.map(row).join("")}</details>`) : ""}</div>`)
+      .join("");
+    const c = this._counts();
+    return `${s ? "" : this._adviceHtml()}<p class="muted small">${esc(v.thingsInfo(list.filter((x) => x.status === "assistant").length))}</p>
+      ${cards || `<p class="muted">${esc(t.sp.none)}</p>`}
+      ${s ? "" : `<details class="card" ${keepOpen("vnames", false)}><summary><b>${ic("spell")} ${esc(v.names)}</b>${c.names ? ` <span class="count">${c.names}</span>` : ""}</summary>${this._namesHtml()}</details>`}`;
+  }
+
+  // --- log
+
+  _logLine(e) {
+    const v = this._t.vo;
+    const did = [
+      ...(e.scenes || []).map((s) => v.logScene(s)),
+      ...e.tools.filter((x) => x.title).map((x) => x.title),
+      ...(e.targets.length && !(e.scenes || []).length ? [e.targets.map((x) => x.name).slice(0, 6).join(", ")] : []),
+    ];
+    const bad = !!(e.error || e.failed.length || e.wrong);
+    const time = e.at ? new Date(e.at).toLocaleTimeString(this._hass.language, { hour: "2-digit", minute: "2-digit" }) : "";
+    const sub = [[time, e.place].filter(Boolean).join(", "), did.join(", "), e.answer ? `„${e.answer}“` : "", e.error || e.failed.length ? v.logFailed : "", e.wrong ? v.logMeant(e.wrong.name) : ""];
+    const fix = this._fix?.id === e.id ? this._fixHtml(e) : "";
+    return this._vrow(ic(bad ? "warn" : "check"), `„${esc(e.text)}“`, esc(sub.filter(Boolean).join(" · ")),
+      fix ? "" : `<button data-act="v-wrong" data-id="${esc(e.id)}" class="flat small">${esc(v.wrong)}</button>`, bad ? 'data-bad="1"' : "") + fix;
+  }
+
+  _fixHtml(e) {
+    const v = this._t.vo;
+    const f = this._fix;
+    const things = this._exposure.entities.filter((x) => (x.status === "assistant" || x.status === "ha") && x.role === "control" && !x.quiet && !x.technical);
+    const by = new Map();
+    for (const x of things) {
+      const key = x.domain === "scene" ? v.tabs.scenes : x.domain === "script" ? v.tabs.commands : x.area || v.noRoom;
+      if (!by.has(key)) by.set(key, []);
+      by.get(key).push(x);
+    }
+    const r = f.result;
+    const label = r?.fix === "room" ? (r.area_id ? v.fixRoom(this._areaName(r.area_id)) : "") : r?.fix ? v.fixes[r.fix](r) : "";
+    return `<div class="vfix"><label class="vlab">${esc(v.meant)}<select data-vmeant="${esc(e.id)}"><option value="">${esc(v.choose)}</option>${[...by]
+      .map(([g, items]) => `<optgroup label="${esc(g)}">${items.map((x) => `<option value="${esc(x.entity_id)}" ${x.entity_id === r?.entity_id ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</optgroup>`)
+      .join("")}</select></label>
+      ${r ? `<p><b>${esc(v.reason)}</b> ${esc(v.why[r.why](r, (id) => this._areaName(id)))}</p>` : ""}
+      ${r?.fix === "room" && !r.area_id ? `<label class="vlab">${esc(v.setRoom)}<select data-vroom="1">${this._areaOptions("")}</select></label>` : ""}
+      <div class="row">${label ? `<button data-act="v-fix">${esc(label)}</button>` : ""}<button data-act="v-fix-close" class="secondary">${esc(r ? (r.fix ? v.changeNothing : v.close) : v.cancel)}</button></div></div>`;
+  }
+
+  _logHtml() {
+    const v = this._t.vo;
+    const log = this._log;
+    if (!log.days)
+      return `<div class="card"><h2>${esc(v.logTitle)}</h2><p class="muted">${esc(v.logOffInfo)}</p>
+        <div class="row"><button data-act="v-log-days" data-days="14">${esc(v.logOn(14))}</button><button data-act="v-log-days" data-days="1" class="secondary">${esc(v.logOn(1))}</button></div></div>`;
+    const places = [...new Set(log.entries.map((e) => e.place).filter(Boolean))].sort();
+    const bad = (e) => e.error || e.failed.length || e.wrong;
+    const shown = log.entries.filter((e) => (!this._logPlace || e.place === this._logPlace) && (!this._logBad || bad(e)));
+    const chip = (act, active, text, attrs = "") => `<button data-act="${act}" ${attrs} class="chip ${active ? "active" : ""}">${esc(text)}</button>`;
+    const days = new Map();
+    for (const e of shown.slice(0, 200)) {
+      const d = new Date(e.at);
+      const today = new Date();
+      const yesterday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1);
+      const key = d.toDateString() === today.toDateString() ? v.today : d.toDateString() === yesterday.toDateString() ? v.yesterday : d.toLocaleDateString(this._hass.language, { weekday: "long", day: "numeric", month: "long" });
+      if (!days.has(key)) days.set(key, []);
+      days.get(key).push(e);
+    }
+    return `<div class="chips">${chip("v-log-place", !this._logPlace, v.all, 'data-place=""')}${places.map((p) => chip("v-log-place", this._logPlace === p, p, `data-place="${esc(p)}"`)).join("")}
+        ${chip("v-log-bad", this._logBad, v.onlyBad)}</div>
+      ${[...days].map(([d, items]) => `<div class="card"><h2>${esc(d)}</h2>${items.map((e) => this._logLine(e)).join("")}</div>`).join("") || `<div class="card"><p class="muted">${esc(v.logEmpty)}</p></div>`}
+      <div class="row"><span class="muted small grow">${esc(v.logKept)}</span>
+        <select data-vdays="1" aria-label="${esc(v.logKeep)}">${[0, 1, 14].map((n) => `<option value="${n}" ${n === log.days ? "selected" : ""}>${esc(v.logDays(n))}</option>`).join("")}</select>
+        <button data-act="v-log-clear" class="flat">${esc(v.logClear)}</button></div>`;
+  }
+
+  // --- what the user does
+
+  _voiceInput(el) {
+    if (el.dataset.ved && this._ed) this._ed[el.dataset.ved] = el.value;
+    else if (el.dataset.vcmd && this._cmd) this._cmd[el.dataset.vcmd] = el.value;
+    else return false;
+    return true;
+  }
+
+  _voiceChange(el) {
+    const d = el.dataset;
+    const fail = (err) => {
+      this._toast(err.message || String(err));
+      this._render();
+    };
+    const again = () => this._renderList();
+    if (d.ved || d.vcmd || d.vadvice) return true; // read when saving
+    if (d.vdim) {
+      const pct = Number(el.value);
+      this._hass.callService("light", pct ? "turn_on" : "turn_off", { entity_id: d.vdim, ...(pct ? { brightness_pct: pct } : {}) }).catch(fail);
+    } else if (d.vsw) {
+      this._hass.callService(d.vsw.split(".")[0], el.checked ? "turn_on" : "turn_off", { entity_id: d.vsw }).catch(fail);
+    } else if (d.vshades) {
+      const covers = this._voice.places.find((p) => p.key === this._ed.place)?.covers.map((c) => c.entity_id) || [];
+      this._ed.picked = [...this._ed.picked.filter((id) => !id.startsWith("cover.")), ...(el.checked ? covers : [])];
+      again();
+    } else if (d.vplace) {
+      if (!el.value) return true;
+      this._scenePlace(this._ed, this._voice.places.find((p) => p.key === el.value));
+      again();
+    } else if (d.vroom) {
+      this._fix.result.area_id = el.value || null;
+      again();
+    } else if (d.vsee) this._setStatus([d.vsee], el.checked ? "assistant" : "ha").catch(fail);
+    else if (d.vdays !== undefined) this._logDays(Number(el.value)).catch(fail);
+    else if (d.vmeant !== undefined) {
+      if (!el.value) return true;
+      this._ws("voice_explain", { run_id: d.vmeant, entity_id: el.value }).then((r) => {
+        this._fix.result = r;
+        const entry = this._log.entries.find((e) => e.id === d.vmeant);
+        if (entry) entry.wrong = { entity_id: r.entity_id, name: r.name };
+        again();
+      }, fail);
+    } else return false;
+    return true;
+  }
+
+  async _logDays(days) {
+    if (!days && this._log.entries.length && !confirm(this._t.vo.logOffConfirm)) return this._render();
+    await this._ws("voice_log_set", { days });
+    this._log = await this._ws("voice_log");
+    this._render();
+  }
+
+  // Buttons of this section. True: reload what the page shows; false: only the view changed.
+  async _voiceAct(act, el) {
+    const v = this._t.vo;
+    const ed = this._ed;
+    const c = this._cmd;
+    const mood = (key) => this._data.moods.flatMap((p) => p.moods).find((m) => m.key === key);
+    const split = (text) => [...new Set((text || "").split(",").map((a) => a.trim()).filter(Boolean))];
+    const steps = () => c.steps.map((s) => ({ do: s.do, targets: s.targets.map((x) => x.entity_id), ...(s.value == null ? {} : { value: s.value }) }));
+    switch (act) {
+      case "v-scene-on":
+        await this._hass.callService("scene", "turn_on", { entity_id: mood(el.dataset.key).entity_ids });
+        this._toast(v.turnedOn(mood(el.dataset.key).name));
+        return false;
+      case "v-scene-new":
+        await this._sceneOpen(null);
+        return false;
+      case "v-scene-edit":
+        await this._sceneOpen(mood(el.dataset.key));
+        return false;
+      case "v-place":
+        this._scenePlace(ed, this._voice.places.find((p) => p.key === el.dataset.key));
+        break;
+      case "v-drop":
+        ed.picked = ed.picked.filter((id) => id !== el.dataset.eid);
+        break;
+      case "v-add":
+        ed.picked.push(el.dataset.eid);
+        break;
+      case "v-scene-live":
+        await this._hass.callService("scene", "turn_on", { entity_id: ed.entity_id });
+        ed.live = true;
+        break;
+      case "v-scene-save": {
+        if (!ed.own) {
+          await this._ws("mood_update", { entity_ids: ed.mood.entity_ids, aliases: split(ed.aliases) });
+          this._toast(this._t.saved);
+        } else {
+          if (!ed.name.trim()) return this._toast(v.needName), false;
+          if (!ed.picked.length) return this._toast(v.pickPlace), false;
+          const r = await this._ws("scene_save", {
+            name: ed.name.trim(),
+            entities: ed.picked,
+            live: ed.live,
+            ...(ed.entity_id ? { entity_id: ed.entity_id, aliases: split(ed.aliases) } : {}),
+          });
+          this._toast(r.silent.length ? v.savedSilent(r.name, r.silent) : v.savedScene(r.name));
+        }
+        this._ed = null;
+        this._exposure = null;
+        return true;
+      }
+      case "v-scene-delete":
+        if (!confirm(v.delConfirm(ed.mood.name))) return false;
+        await this._ws("scene_delete", { entity_id: ed.entity_id });
+        this._ed = null;
+        this._exposure = null;
+        this._toast(v.deleted);
+        return true;
+      case "v-cancel":
+        this._ed = null;
+        this._cmd = null;
+        break;
+      case "v-cmd-new":
+        this._cmd = { n: (this._edNo = (this._edNo || 0) + 1), text: "", name: "", when: "", aliases: "", steps: null };
+        break;
+      case "v-cmd-edit": {
+        const x = this._voice.commands.find((k) => k.entity_id === el.dataset.eid);
+        this._cmd = { n: (this._edNo = (this._edNo || 0) + 1), entity_id: x.entity_id, text: x.text, name: x.name, when: x.when, aliases: x.aliases.join(", "), steps: structuredClone(x.steps) };
+        break;
+      }
+      case "v-cmd-draft":
+        if (!c.text.trim()) return this._toast(v.cmdPh), false;
+        c.asking = true;
+        this._renderList();
+        try {
+          const r = await this._ws("command_draft", { text: c.text });
+          Object.assign(c, { steps: r.steps, missing: r.missing, dropped: r.dropped });
+          // a command that has a name keeps it
+          if (!c.entity_id) Object.assign(c, { name: r.name || c.name, when: r.when || c.when, n: (this._edNo += 1) });
+        } finally {
+          c.asking = false;
+          if (this._cmd === c) this._renderList();
+        }
+        return false;
+      case "v-step-drop":
+        c.steps.splice(Number(el.dataset.i), 1);
+        break;
+      case "v-target-drop": {
+        const s = c.steps[Number(el.dataset.i)];
+        s.targets.splice(Number(el.dataset.j), 1);
+        if (!s.targets.length) c.steps.splice(Number(el.dataset.i), 1);
+        break;
+      }
+      case "v-cmd-test":
+        await this._ws("command_test", { steps: steps() });
+        this._toast(v.tried);
+        return false;
+      case "v-cmd-save": {
+        if (!c.name.trim()) return this._toast(v.needName), false;
+        const r = await this._ws("command_save", {
+          name: c.name.trim(),
+          when: c.when,
+          text: c.text,
+          steps: steps(),
+          ...(c.entity_id ? { entity_id: c.entity_id, aliases: split(c.aliases) } : {}),
+        });
+        this._cmd = null;
+        this._exposure = null;
+        this._toast(v.savedScene(r.name));
+        return true;
+      }
+      case "v-cmd-delete":
+        if (!confirm(v.delConfirm(c.name))) return false;
+        await this._ws("command_delete", { entity_id: c.entity_id });
+        this._cmd = null;
+        this._exposure = null;
+        this._toast(v.deleted);
+        return true;
+      case "v-lock":
+      case "v-unlock": {
+        const lock = act === "v-lock";
+        if (!confirm((lock ? v.lockConfirm : v.unlockConfirm)(el.dataset.name))) return false;
+        await this._ws("lock", { entity_id: el.dataset.eid, locked: lock });
+        this._exposure = null;
+        this._toast(this._t.saved);
+        return true;
+      }
+      case "v-advice":
+        await this._ws("voice_advice");
+        return true;
+      case "v-advice-apply": {
+        const take = { see: [], hide: [], turn_down: [] };
+        this.shadowRoot.querySelectorAll("[data-vadvice]").forEach((box) => {
+          const ids = box.dataset.ids.split(",");
+          if (box.checked) take[box.dataset.vadvice === "see" ? "see" : "hide"].push(...ids);
+          else if (box.dataset.vadvice !== "gone") take.turn_down.push(...ids);
+        });
+        const r = await this._ws("voice_advice_apply", take);
+        this._exposure = null;
+        this._toast(this._t.applied(r.changes));
+        return true;
+      }
+      case "v-log-place":
+        this._logPlace = el.dataset.place;
+        break;
+      case "v-log-bad":
+        this._logBad = !this._logBad;
+        break;
+      case "v-log-days":
+        await this._logDays(Number(el.dataset.days));
+        return false;
+      case "v-log-clear":
+        if (!confirm(v.logClearConfirm)) return false;
+        await this._ws("voice_log_clear");
+        this._log = await this._ws("voice_log");
+        break;
+      case "v-wrong":
+        this._fix = { id: el.dataset.id };
+        break;
+      case "v-fix-close":
+        this._fix = null;
+        break;
+      case "v-fix": {
+        const r = this._fix.result;
+        if (r.fix === "see") await this._ws("set_status", { entity_ids: [r.entity_id], status: "assistant" });
+        else if (r.fix === "room") await this._ws("entity_update", { entity_id: r.entity_id, changes: { area: r.area_id } });
+        else {
+          const known = this._exposure.entities.find((x) => x.entity_id === r.entity_id)?.aliases || [];
+          await this._ws("entity_aliases", { entity_id: r.entity_id, aliases: [...new Set([...known, r.alias])] });
+        }
+        this._fix = null;
+        this._exposure = null;
+        this._toast(this._t.saved);
+        return true;
+      }
+    }
+    this._renderList();
+    return false;
+  }
+
+  // --- names a voice assistant mixes up (part of the devices tab)
+
+  _namesHtml() {
     const t = this._t;
     const s = t.sp;
     const n = this._data.names || { typos: [], similar: [], no_alias: [] };
-    const places = this._data.moods || [];
     const where = (x) => (x.kind === "area" ? s.room : x.kind === "floor" ? s.floor : x.area_id ? this._areaName(x.area_id) : s.noRoom);
     const label = (x) => `${esc(x.name)}${x.alias ? ` <span class="muted small">(${esc(s.alias)})</span>` : ""}`;
     const sub = (x) => `<span class="muted small">${esc(where(x))}${x.kind === "entity" ? ` · ${esc(x.id)}` : ""}</span>`;
     const okBtn = (k) => `<button data-act="name-ok" data-key="${esc(k)}" class="flat">${esc(s.ok)}</button>`;
     const none = `<p class="muted">${esc(s.none)}</p>`;
-    let html = `<div class="info">${esc(s.info)}</div>`;
-    html += `<div class="card"><h2>${ic("kind:scene")} ${esc(s.moods)}</h2><p class="muted small">${esc(s.moodsInfo)}</p>
-      ${places.length
-        ? places
-            .map(
-              (p) => `<div class="grouprow"><div><b>${esc(p.name || s.noRoom)}</b>${p.rooms.length ? ` <span class="muted small">${esc(p.rooms.join(", "))}</span>` : ""}</div>
-              ${p.moods
-                .map(
-                  (m) => `<div class="moodrow"><label class="check" title="${esc(s.assistTip)}"><input type="checkbox" data-mood-exposed="${esc(m.key)}" ${m.exposed ? "checked" : ""}>
-                    ${STATUS_ICON.assistant} <b>${esc(m.name)}</b> <span class="muted small">${esc(s.scenes(m.entity_ids.length))}</span></label>
-                    <input class="alias" data-mood-aliases="${esc(m.key)}" value="${esc(m.aliases.join(", "))}" placeholder="${esc(s.moodPh)}"></div>`,
-                )
-                .join("")}</div>`,
-            )
-            .join("")
-        : `<p class="muted">${esc(s.noMoods)}</p>`}</div>`;
-    html += `<div class="card"><h2>${ic("spell")} ${esc(s.typos)}</h2><p class="muted small">${esc(s.typosInfo)}</p>
+    let html = `<div class="vsub"><h2>${ic("spell")} ${esc(s.typos)}</h2><p class="muted small">${esc(s.typosInfo)}</p>
       ${n.typos.length
         ? n.typos
             .map(
@@ -1618,7 +2497,7 @@ class HauskartePanel extends HTMLElement {
             )
             .join("")
         : none}</div>`;
-    html += `<div class="card"><h2>${ic("hear")} ${esc(s.similar)}</h2><p class="muted small">${esc(s.similarInfo)}</p>
+    html += `<div class="vsub"><h2>${ic("hear")} ${esc(s.similar)}</h2><p class="muted small">${esc(s.similarInfo)}</p>
       ${n.similar.length
         ? n.similar
             .map(
@@ -1636,7 +2515,7 @@ class HauskartePanel extends HTMLElement {
       if (!byRoom.has(room)) byRoom.set(room, []);
       byRoom.get(room).push(x);
     }
-    html += `<details class="card" ${keepOpen("noalias", false)}><summary><b>${ic("aliases")} ${esc(s.noAlias)}</b> <span class="count">${n.no_alias.length}</span></summary>
+    html += `<details class="vsub" ${keepOpen("noalias", false)}><summary><b>${ic("aliases")} ${esc(s.noAlias)}</b> <span class="count">${n.no_alias.length}</span></summary>
       <p class="muted small">${esc(s.noAliasInfo)}</p>
       ${n.no_alias.length
         ? [...byRoom]
@@ -3154,11 +4033,20 @@ class HauskartePanel extends HTMLElement {
       this._section = nav;
       if (el.dataset.goSub) this._sub = el.dataset.goSub;
       if (this._view() === "functions") this._exposure = null;
+      if (nav === "voice") this._voice = this._log = this._exposure = this._ed = this._cmd = this._fix = null;
       this._search = "";
       this._edit = false;
       this._archiveView = false;
       this._render();
       window.scrollTo({ top: 0 });
+      return;
+    }
+    if (el.dataset.voicetab) {
+      this._voiceTab = el.dataset.voicetab;
+      if (this._voiceTab === "log") this._log = null; // what was just said
+      this._ed = this._cmd = this._fix = null;
+      this._search = "";
+      this._render();
       return;
     }
     if (el.dataset.sub) {
@@ -3209,7 +4097,9 @@ class HauskartePanel extends HTMLElement {
     }
     this._busy = true;
     try {
-      if (act === "scan" || act === "scan-rules") {
+      if (act?.startsWith("v-")) {
+        if (!(await this._voiceAct(act, el))) return;
+      } else if (act === "scan" || act === "scan-rules") {
         await this._ws("scan", { use_llm: act === "scan" });
       } else if (act === "unit-done" || act === "unit-skip" || act === "unit-apply") {
         const unitCard = el.closest("[data-unit]");
@@ -3568,10 +4458,7 @@ const STYLE = `
   .wizdev > .card { margin: 4px 0 0 18px; }
   .roomchips { margin: 8px 0; }
   .groupcard { border-left: 4px solid var(--accent-color, #ff9800); }
-  .moodrow { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding-left: 8px; }
-  .moodrow .check { min-width: 230px; }
   .devrow input.alias { flex: 1; min-width: 220px; width: auto; }
-  .moodrow input.alias { flex: 1; min-width: 200px; }
   .grouprow { border-top: 1px solid var(--divider-color); padding: 8px 0; display: flex; flex-direction: column; gap: 6px; }
   .roomacts { display: flex; flex-wrap: wrap; gap: 2px; }
   /* drawn over the rooms (clicks go through): outline of exactly the member rooms, lightly tinted */
@@ -3654,6 +4541,32 @@ const STYLE = `
   summary { cursor: pointer; }
   pre.desc { white-space: pre-wrap; background: var(--secondary-background-color); padding: 12px; border-radius: 8px; font-size: 13px; }
   code.tpl { display: block; padding: 8px; background: var(--secondary-background-color); border-radius: 6px; overflow-wrap: anywhere; }
+  /* voice */
+  .vrow { display: flex; gap: 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--divider-color); }
+  .vrow .ename { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .vrow b { font-weight: 500; }
+  .vrow b.tap { cursor: pointer; }
+  .vrow[data-bad] .kicon { color: var(--warning-color, #ff9800); }
+  .vrow .chips { margin-top: 4px; }
+  .vrow .chip.small { padding: 2px 8px; min-height: 28px; font-size: 13px; }
+  .vtail { display: flex; gap: 6px; align-items: center; flex: none; }
+  .vtail button.icon { color: var(--secondary-text-color); }
+  .vrow input[type=range] { width: 130px; padding: 0; accent-color: var(--primary-color); }
+  .vlab { display: flex; flex-direction: column; gap: 4px; margin: 10px 0; font-size: 13px; color: var(--secondary-text-color); }
+  .vlab input, .vlab select, textarea[data-vcmd] { width: 100%; box-sizing: border-box; font-size: 16px; }
+  .vacts { margin-top: 14px; }
+  .vfix { background: var(--secondary-background-color); border-radius: 10px; padding: 4px 12px 12px; margin-bottom: 8px; }
+  .vsub { margin-top: 14px; }
+  .voice h2 { margin: 0 0 6px; font-size: 18px; font-weight: 500; }
+  .voice > .chips { margin-bottom: 12px; }
+  .big { padding: 12px; margin-bottom: 14px; }
+  input.sw { appearance: none; width: 42px; height: 24px; border-radius: 12px; background: var(--divider-color); position: relative; cursor: pointer; flex: none; margin: 0; }
+  input.sw::after { content: ""; position: absolute; width: 18px; height: 18px; border-radius: 50%; background: #fff; top: 3px; left: 3px; box-shadow: 0 1px 2px rgba(0,0,0,.4); transition: left .15s; }
+  input.sw:checked { background: var(--primary-color); }
+  input.sw:checked::after { left: 21px; }
+  input.sw:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 2px; }
+  @media (max-width: 600px) { .vplay span { display: none; } .vrow:has(input[type=range]) { flex-wrap: wrap; } .vrow:has(input[type=range]) .vtail { width: 100%; padding-left: 38px; box-sizing: border-box; }
+    .vrow input[type=range] { flex: 1; width: auto; } }
   /* sections: tabs on wide screens, bottom bar on phones */
   #tabs { border-bottom: none; margin: 4px 0 0; }
   .sections { margin: 0; flex-wrap: nowrap; display: flex; gap: 4px; padding: 0 16px; max-width: 1000px; margin: 0 auto; border-bottom: 1px solid var(--divider-color);

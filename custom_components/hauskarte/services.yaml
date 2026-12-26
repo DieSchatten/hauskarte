@@ -4,3 +4,28 @@ scan:
       default: true
       selector:
         boolean:
+
+save_scene:
+  fields:
+    name:
+      required: true
+      selector:
+        text:
+    areas:
+      selector:
+        area:
+          multiple: true
+    device_id:
+      selector:
+        device:
+    covers:
+      default: false
+      selector:
+        boolean:
+
+delete_scene:
+  fields:
+    name:
+      required: true
+      selector:
+        text:

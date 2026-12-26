@@ -12,6 +12,7 @@ from homeassistant.exceptions import HomeAssistantError
 from .const import DOMAIN
 from .manager import HauskarteManager
 from .status import STATUSES
+from .voice_manager import LOG_DAYS
 
 _STATUS = vol.In(list(STATUSES))
 
@@ -70,6 +71,21 @@ def async_register(hass: HomeAssistant) -> None:
         ws_group_delete,
         ws_group_convert_preview,
         ws_group_convert,
+        ws_voice,
+        ws_scene_get,
+        ws_scene_save,
+        ws_scene_delete,
+        ws_command_draft,
+        ws_command_test,
+        ws_command_save,
+        ws_command_delete,
+        ws_lock,
+        ws_voice_advice,
+        ws_voice_advice_apply,
+        ws_voice_log,
+        ws_voice_log_set,
+        ws_voice_log_clear,
+        ws_voice_explain,
     ):
         websocket_api.async_register_command(hass, command)
 
@@ -130,9 +146,9 @@ def ws_apply_safe(hass, connection, msg) -> None:
 
 @websocket_api.require_admin
 @websocket_api.websocket_command({vol.Required("type"): "hauskarte/undo"})
-@callback
-def ws_undo(hass, connection, msg) -> None:
-    _run(hass, connection, msg, lambda m: m.undo())
+@websocket_api.async_response
+async def ws_undo(hass, connection, msg) -> None:
+    await _run_async(connection, msg, _manager(hass), lambda m: m.async_undo())
 
 
 _POSITION = {vol.Required("x"): int, vol.Required("y"): int, vol.Required("w"): int, vol.Required("h"): int}
@@ -724,3 +740,217 @@ def ws_group_convert(hass, connection, msg) -> None:
             )
         },
     )
+
+
+# --- voice: scenes, commands, locks, advice, log ---------------------------------------
+
+_STEPS = [
+    {
+        vol.Required("do"): str,
+        vol.Optional("targets", default=[]): [str],
+        vol.Optional("value"): vol.Any(int, float, None),
+    }
+]
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): "hauskarte/voice",
+    }
+)
+@websocket_api.async_response
+async def ws_voice(hass, connection, msg) -> None:
+    await _run_async(connection, msg, _manager(hass), lambda m: m.voice_overview())
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): "hauskarte/scene_get",
+        vol.Required("entity_id"): str,
+    }
+)
+@websocket_api.async_response
+async def ws_scene_get(hass, connection, msg) -> None:
+    await _run_async(connection, msg, _manager(hass), lambda m: m.scene_get(msg["entity_id"]))
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): "hauskarte/scene_save",
+        vol.Required("name"): str,
+        vol.Required("entities"): [str],
+        vol.Optional("entity_id"): str,
+        vol.Optional("aliases"): [str],
+        vol.Optional("live", default=True): bool,
+    }
+)
+@websocket_api.async_response
+async def ws_scene_save(hass, connection, msg) -> None:
+    await _run_async(
+        connection,
+        msg,
+        _manager(hass),
+        lambda m: m.scene_save(
+            msg["name"], msg["entities"], msg.get("entity_id"), msg.get("aliases"), msg["live"]
+        ),
+    )
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): "hauskarte/scene_delete",
+        vol.Required("entity_id"): str,
+    }
+)
+@websocket_api.async_response
+async def ws_scene_delete(hass, connection, msg) -> None:
+    await _run_async(connection, msg, _manager(hass), lambda m: m.scene_delete(msg["entity_id"]))
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): "hauskarte/command_draft",
+        vol.Required("text"): str,
+    }
+)
+@websocket_api.async_response
+async def ws_command_draft(hass, connection, msg) -> None:
+    await _run_async(connection, msg, _manager(hass), lambda m: m.command_draft(msg["text"]))
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): "hauskarte/command_test",
+        vol.Required("steps"): _STEPS,
+    }
+)
+@websocket_api.async_response
+async def ws_command_test(hass, connection, msg) -> None:
+    await _run_async(connection, msg, _manager(hass), lambda m: m.command_test(msg["steps"]))
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): "hauskarte/command_save",
+        vol.Required("name"): str,
+        vol.Required("when"): str,
+        vol.Required("steps"): _STEPS,
+        vol.Optional("text", default=""): str,
+        vol.Optional("entity_id"): str,
+        vol.Optional("aliases"): [str],
+    }
+)
+@websocket_api.async_response
+async def ws_command_save(hass, connection, msg) -> None:
+    await _run_async(
+        connection,
+        msg,
+        _manager(hass),
+        lambda m: m.command_save(
+            msg["name"], msg["when"], msg["text"], msg["steps"], msg.get("entity_id"), msg.get("aliases")
+        ),
+    )
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): "hauskarte/command_delete",
+        vol.Required("entity_id"): str,
+    }
+)
+@websocket_api.async_response
+async def ws_command_delete(hass, connection, msg) -> None:
+    await _run_async(connection, msg, _manager(hass), lambda m: m.command_delete(msg["entity_id"]))
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): "hauskarte/lock",
+        vol.Required("entity_id"): str,
+        vol.Required("locked"): bool,
+    }
+)
+@callback
+def ws_lock(hass, connection, msg) -> None:
+    _run(hass, connection, msg, lambda m: m.set_locked(msg["entity_id"], msg["locked"]))
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): "hauskarte/voice_advice",
+    }
+)
+@callback
+def ws_voice_advice(hass, connection, msg) -> None:
+    _run(hass, connection, msg, lambda m: {"started": m.start_voice_advice()})
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): "hauskarte/voice_advice_apply",
+        vol.Optional("see", default=[]): [str],
+        vol.Optional("hide", default=[]): [str],
+        vol.Optional("turn_down", default=[]): [str],
+    }
+)
+@callback
+def ws_voice_advice_apply(hass, connection, msg) -> None:
+    _run(hass, connection, msg, lambda m: m.voice_advice_apply(msg["see"], msg["hide"], msg["turn_down"]))
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): "hauskarte/voice_log",
+    }
+)
+@callback
+def ws_voice_log(hass, connection, msg) -> None:
+    _run(hass, connection, msg, lambda m: m.voice_log_view())
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): "hauskarte/voice_log_set",
+        vol.Required("days"): vol.In(LOG_DAYS),
+    }
+)
+@websocket_api.async_response
+async def ws_voice_log_set(hass, connection, msg) -> None:
+    await _run_async(connection, msg, _manager(hass), lambda m: m.voice_log_set(msg["days"]))
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): "hauskarte/voice_log_clear",
+    }
+)
+@websocket_api.async_response
+async def ws_voice_log_clear(hass, connection, msg) -> None:
+    await _run_async(connection, msg, _manager(hass), lambda m: m.voice_log.async_clear())
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): "hauskarte/voice_explain",
+        vol.Required("run_id"): str,
+        vol.Required("entity_id"): str,
+    }
+)
+@callback
+def ws_voice_explain(hass, connection, msg) -> None:
+    _run(hass, connection, msg, lambda m: m.voice_explain(msg["run_id"], msg["entity_id"]))

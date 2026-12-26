@@ -70,6 +70,38 @@
           "description": "Offene Fragen an das eingestellte Sprachmodell geben."
         }
       }
+    },
+    "save_scene": {
+      "name": "Szene speichern",
+      "description": "Speichert die Lichter einiger Räume, wie sie gerade sind, als Szene und gibt sie dem Sprachassistenten frei. Derselbe Name noch einmal ersetzt die Szene.",
+      "fields": {
+        "name": {
+          "name": "Name",
+          "description": "So wird die Szene gerufen."
+        },
+        "areas": {
+          "name": "Räume",
+          "description": "Die Räume, deren Lichter gespeichert werden. Leer: der Raum des Geräts."
+        },
+        "device_id": {
+          "name": "Gerät",
+          "description": "Der gefragte Lautsprecher; sein Raum zählt, wenn keine Räume angegeben sind."
+        },
+        "covers": {
+          "name": "Mit Beschattung",
+          "description": "Auch Rollläden und Raffstores speichern, nie Markisen."
+        }
+      }
+    },
+    "delete_scene": {
+      "name": "Szene löschen",
+      "description": "Löscht eine in Home Assistant angelegte Szene. Lässt sich in der Hauskarte rückgängig machen.",
+      "fields": {
+        "name": {
+          "name": "Name",
+          "description": "Name der Szene."
+        }
+      }
     }
   },
   "issues": {

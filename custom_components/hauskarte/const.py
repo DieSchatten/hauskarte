@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 DOMAIN = "hauskarte"
-VERSION = "0.17.1"
+VERSION = "0.18.0"
 
 PANEL_URL = "hauskarte"
 STATIC_URL = "/hauskarte_static"
