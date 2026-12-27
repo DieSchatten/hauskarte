@@ -1166,7 +1166,7 @@ const TEXT = {
 };
 
 // Set by the release script together with manifest.json; compared with the server to spot a stale page.
-const PANEL_VERSION = "0.18.1";
+const PANEL_VERSION = "0.18.2";
 
 const KIND_ICON = {
   light: "💡", shading: "⛱️", window: "🪟", door: "🚪", socket: "🔌", switch: "🔘", heating: "🌡️", fan: "🌀",
@@ -4522,7 +4522,7 @@ const STYLE = `
   .wdevs { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 13px; }
   .wdev { white-space: nowrap; }
   .duproom { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--secondary-text-color); margin-top: 8px; }
-  button.ai { border-color: var(--info-color, #039be5); color: var(--info-color, #039be5); }
+  button.ai.secondary { border-color: var(--info-color, #039be5); color: var(--info-color, #039be5); }
   .ainote { margin: -4px 0 10px; }
   .ailine { display: block; font-size: 13px; margin: 4px 0; padding: 4px 8px; border-radius: 6px;
     background: color-mix(in srgb, var(--info-color, #039be5) 12%, transparent); }
