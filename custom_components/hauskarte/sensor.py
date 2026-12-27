@@ -26,7 +26,7 @@ async def async_setup_entry(
 
 
 class HouseDescriptionSensor(SensorEntity):
-    """State: number of rooms. Attribute `text`: the description."""
+    """State: number of rooms. Attributes: `text`, the description, and `scenes`, what can be called by name."""
 
     _attr_has_entity_name = True
     _attr_translation_key = "house_description"
@@ -34,12 +34,13 @@ class HouseDescriptionSensor(SensorEntity):
     _attr_entity_category = EntityCategory.DIAGNOSTIC
     _attr_should_poll = False
     # The text can be long and changes rarely; keep it out of the database.
-    _unrecorded_attributes = frozenset({"text"})
+    _unrecorded_attributes = frozenset({"text", "scenes"})
 
     def __init__(self, manager: HauskarteManager) -> None:
         self._manager = manager
         self.entity_id = "sensor.hauskarte_beschreibung"
         self._text = ""
+        self._scenes: list[dict] = []
         self._rooms = 0
 
     async def async_added_to_hass(self) -> None:
@@ -49,6 +50,7 @@ class HouseDescriptionSensor(SensorEntity):
     @callback
     def _refresh(self) -> None:
         self._text = self._manager.description_text()
+        self._scenes = self._manager.scene_names()
         self._rooms = len(ar.async_get(self.hass).async_list_areas())
 
     @callback
@@ -62,4 +64,4 @@ class HouseDescriptionSensor(SensorEntity):
 
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
-        return {"text": self._text}
+        return {"text": self._text, "scenes": self._scenes}

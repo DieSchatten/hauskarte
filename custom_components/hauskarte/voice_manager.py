@@ -546,12 +546,13 @@ class VoiceMixin:
         """The language model turns a request into steps; nothing is stored or switched yet."""
         if not model.configured(self.options):
             raise HomeAssistantError("No language model configured")
-        things = voice.command_things(self._inventory(), self.is_locked)
+        inv = self._inventory()
+        things = voice.command_things(inv, self._light_effects(), self.is_locked)
         try:
             answer = await model.ask_json(
                 self.hass,
                 self.options,
-                voice.command_prompt(things, self.hass.config.language),
+                voice.command_prompt(things, self.groups(), inv["areas"], self.hass.config.language),
                 text.strip()[:1000],
             )
         except model.LLMError as err:
@@ -560,7 +561,10 @@ class VoiceMixin:
         return {**draft, "steps": self._steps_out(draft["steps"])}
 
     def _checked_steps(self: HauskarteManager, steps: list[dict]) -> list[dict]:
-        allowed = {t["entity_id"] for t in voice.command_things(self._inventory(), self.is_locked)}
+        allowed = {
+            t["entity_id"]
+            for t in voice.command_things(self._inventory(), self._light_effects(), self.is_locked)
+        }
         clean, dropped = voice.clean_steps(steps, allowed)
         if not clean:
             raise HomeAssistantError("The command has no steps")
@@ -680,13 +684,8 @@ class VoiceMixin:
         turned_down = self.data.get("advice_no") or {}
         items = [
             x
-            for x in self.exposure_overview()["entities"]
-            if x["status"] in (fn_status.ASSISTANT, fn_status.HA)
-            and not x["quiet"]
-            and not x["technical"]
-            and (x["status"] == fn_status.ASSISTANT or x["role"] == fn_status.CONTROL)
-            and x["entity_id"] not in turned_down
-            and not self.is_locked(x["entity_id"])
+            for x in voice.advice_items(self.exposure_overview()["entities"])
+            if x["entity_id"] not in turned_down
         ]
         batches = [items[i : i + voice.ADVICE_BATCH] for i in range(0, len(items), voice.ADVICE_BATCH)]
         self.progress = {

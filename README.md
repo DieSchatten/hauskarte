@@ -162,7 +162,8 @@ Befehle sind die üblichen Zeilen `scene: !include scenes.yaml` und `script: !in
 `configuration.yaml`.
 
 Für eigene Automationen und Skripte: `hauskarte.save_scene` (`name`, `areas`, `device_id`, `covers`) speichert das Licht
-als Szene, `hauskarte.delete_scene` (`name`) löscht sie.
+als Szene, `hauskarte.delete_scene` (`name`) löscht sie. Das Attribut `scenes` von `sensor.hauskarte_beschreibung` listet
+die freigegebenen Szenen mit allen Namen (`name`, `aliases`, `place`, `entity_ids`).
 
 ## Neue Geräte
 

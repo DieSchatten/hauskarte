@@ -91,6 +91,17 @@ def _hint(*names: str | None) -> str | None:
     return None
 
 
+def _is_door(*names: str | None) -> bool:
+    """A cover without a device class that is called a door or gate (and not "door blind")."""
+    if _hint(*names) == "shading":
+        return False
+    words = {w for n in names if n for w in normalize(n).split()}
+    return any(
+        w in ("tor", "gate", "door") or "garage" in w or w.endswith(("tuer", "ntor", "ftor", "tstor"))
+        for w in words
+    )
+
+
 def entity_kind(ent: dict, device_name: str | None = None) -> str:
     if ent.get("kind_override"):
         return ent["kind_override"]  # chosen by the user (e.g. from the AI review)
@@ -107,6 +118,8 @@ def entity_kind(ent: dict, device_name: str | None = None) -> str:
             return "window"
         if device_class == "damper":
             return "heating"
+        if device_class is None and _is_door(ent.get("title"), ent.get("name"), ent.get("original_name")):
+            return "door"
         return "shading"  # awning, blind, curtain, shade, shutter or not set
     if domain == "binary_sensor":
         if device_class in CONTACT_CLASSES:

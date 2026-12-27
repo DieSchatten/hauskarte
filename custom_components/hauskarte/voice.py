@@ -207,10 +207,15 @@ Steps, in order:
 - {{"do": "wait", "value": seconds}}
 
 Rules:
-- Do exactly what is asked, nothing more. "All lights upstairs" means every light on that floor.
+- Do exactly what is asked, nothing more. "All" of a floor, a room or a room group means every such thing in it.
+- The name of a room group always means all of its rooms, even when a single thing has a similar name.
 - Never choose something merely similar. What is asked for but not on the list goes into "missing", in a few words.
+  A room that simply has no such thing is not missing.
 - name: short, what a person would say to start it.
 - when: one sentence that says when somebody means this command, whatever words they use. No example sentences.
+
+Room groups:
+{groups}
 
 Things (id | name | kind | room | floor):
 {things}
@@ -219,9 +224,27 @@ Answer with JSON only, no other text:
 {{"name": "...", "when": "...", "steps": [{{"do": "off", "ids": ["1"]}}], "missing": []}}"""
 
 
-def command_things(inv: dict, locked: Callable[[str], bool]) -> list[dict]:
+def _covered(inv: dict, effects: set[str]) -> set[str]:
+    """Controllers and groups whose single lights the assistant sees anyway: one name less to mix up."""
+
+    def seen(entity_ids: list[str]) -> bool:
+        return any((inv["entities"].get(e) or {}).get("exposed") for e in entity_ids)
+
+    skip = wholes(inv, effects)
+    found = set()
+    for entity_id in skip:
+        ent = inv["entities"].get(entity_id) or {}
+        dev = inv["devices"].get(ent.get("device_id") or "") or {"entity_ids": []}
+        parts = [e for e in dev["entity_ids"] if e.startswith("light.") and e not in skip]
+        if seen([*parts, *(ent.get("members") or [])]):
+            found.add(entity_id)
+    return found
+
+
+def command_things(inv: dict, effects: set[str], locked: Callable[[str], bool]) -> list[dict]:
     """What a command may use: what the assistant sees and controls anyway, without what is locked."""
     things = []
+    covered = _covered(inv, effects)
     for ent in inv["entities"].values():
         if (
             ent["domain"] not in OFFERED
@@ -229,6 +252,7 @@ def command_things(inv: dict, locked: Callable[[str], bool]) -> list[dict]:
             or ent.get("hidden")
             or ent.get("restored")
             or ent.get("entity_category")
+            or ent["entity_id"] in covered
             or locked(ent["entity_id"])
         ):
             continue
@@ -248,9 +272,12 @@ def command_things(inv: dict, locked: Callable[[str], bool]) -> list[dict]:
     return [{**t, "id": str(i)} for i, t in enumerate(things, 1)]
 
 
-def command_prompt(things: list[dict], language: str) -> str:
+def command_prompt(things: list[dict], groups: list[dict], areas: dict, language: str) -> str:
     rows = "\n".join(f"{t['id']} | {t['name']} | {t['kind']} | {t['room']} | {t['floor']}" for t in things)
-    return COMMAND_PROMPT.format(language=language, things=rows or "(none)")
+    names = "\n".join(
+        f"{g['name']} = {', '.join(areas[a]['name'] for a in g['area_ids'] if a in areas)}" for g in groups
+    )
+    return COMMAND_PROMPT.format(language=language, groups=names or "(none)", things=rows or "(none)")
 
 
 def _number(value: Any, low: int, high: int) -> int | None:
@@ -364,14 +391,20 @@ def compile_steps(steps: list[dict]) -> list[dict]:
 # --- advice: what the assistant should see ------------------------------------------
 
 ADVICE_BATCH = 40
+# What the model may suggest to release. Buttons, locks, doors, gates and plain switches can do anything
+# (open the front door): releasing those is only ever the idea of a person.
+MAY_RELEASE = {"light", "shading", "heating", "socket", "fan", "media"}
+# What people control by voice every day: never suggested to hide, not even when it looks like a double.
+KEEP_SEEN = {"light", "shading", "heating"}
 
 ADVICE_PROMPT = """You decide which things of a home a voice assistant should see. Answer in the language "{language}".
 The assistant works better with fewer, clearly useful things.
 
 Useful: what people in the home control or ask for by voice in daily life: lights, shading, heating, sockets with
-something people use, music players, room and outdoor temperature, scenes and commands people start.
+something people use, music players, room and outdoor temperature.
 Not useful: technical values and switches, settings of a device, automation helpers, internal states of loudspeakers
-(what is playing, next track, microphone), energy system controls, temperatures of machines, the same thing twice.
+(what is playing, next track, microphone), energy system controls, temperatures of machines.
+That something seems to exist twice is no reason, doubles are dealt with elsewhere.
 
 Only name things that should CHANGE. If in doubt, leave a thing as it is and do not name it.
 Put things with the same reason together. reason: at most ten words, for a person who is not a technician.
@@ -381,6 +414,30 @@ Things (id | name | type | kind | room | device | seen now):
 
 Answer with JSON only, no other text:
 {{"changes": [{{"ids": ["1", "2"], "see": false, "reason": "..."}}]}}"""
+
+
+def advice_items(things: list[dict]) -> list[dict]:
+    """What the model is asked about: only things with a change it may suggest. Scenes and scripts have their own tabs."""
+    released = {
+        (x["device_id"], x["kind"]) for x in things if x["status"] == "assistant" and x.get("device_id")
+    }
+    result = []
+    for x in things:
+        if x["domain"] in ("scene", "script", "automation") or x["quiet"] or x["technical"] or x["locked"]:
+            continue
+        if x["status"] == "assistant":
+            if x["kind"] not in KEEP_SEEN:
+                result.append(x)
+        elif (
+            x["status"] == "ha"
+            and x["role"] == "control"
+            and x["kind"] in MAY_RELEASE
+            # not when the device is already heard with something of that kind; what was merged away stays away
+            and (x["device_id"], x["kind"]) not in released
+            and not x["twin"]
+        ):
+            result.append(x)
+    return result
 
 
 def advice_prompt(items: list[dict], language: str) -> str:

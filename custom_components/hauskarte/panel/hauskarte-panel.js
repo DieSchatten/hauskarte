@@ -261,14 +261,15 @@ const TEXT = {
       },
       advice: "Empfehlungen der KI",
       adviceInfo: "Dein Sprachmodell geht die Geräte durch und schlägt vor, was der Sprachassistent sehen sollte und was nicht.",
-      adviceTick: "Angehakt heißt: übernehmen. Was du abwählst, wird nicht wieder vorgeschlagen.",
+      adviceTick: "Angehakt heißt: übernehmen. Freigaben hakst du selbst an. × heißt: passt so, nicht wieder vorschlagen.",
+      adviceNo: "Passt so",
       adviceAsk: "Prüfen lassen",
       adviceAgain: "Neu prüfen",
       adviceApply: "Angehakte übernehmen",
       adviceNone: "Alles passt, es gibt nichts zu ändern.",
       adviceRunning: (n, m) => `Das Sprachmodell geht die Geräte durch (${n}/${m}) …`,
-      adviceSee: (l) => `Freigeben: ${l.join(", ")}`,
-      adviceHide: (l) => `Ausblenden: ${l.join(", ")}`,
+      adviceSee: (n) => `${n} freigeben`,
+      adviceHide: (n) => `${n} ausblenden`,
       goneTitle: (n) => (n === 1 ? "1 Freigabe ohne Gerät aufräumen" : `${n} Freigaben ohne Gerät aufräumen`),
       goneInfo: "Diese Einträge gibt es in Home Assistant nicht mehr.",
       thingsInfo: (n) => `Der Assistent sieht ${n} Geräte und Werte. Das Schloss sperrt ein Gerät ganz: nie per Sprache.`,
@@ -841,14 +842,15 @@ const TEXT = {
       },
       advice: "Advice by the AI",
       adviceInfo: "Your language model goes through the devices and suggests what the voice assistant should see and what not.",
-      adviceTick: "Ticked means: take over. What you untick is not suggested again.",
+      adviceTick: "Ticked means: take over. Releases are for you to tick. × means: fine as is, do not suggest again.",
+      adviceNo: "Fine as is",
       adviceAsk: "Check",
       adviceAgain: "Check again",
       adviceApply: "Take over ticked",
       adviceNone: "All fine, nothing to change.",
       adviceRunning: (n, m) => `The language model goes through the devices (${n}/${m}) …`,
-      adviceSee: (l) => `Release: ${l.join(", ")}`,
-      adviceHide: (l) => `Hide: ${l.join(", ")}`,
+      adviceSee: (n) => `Release ${n}`,
+      adviceHide: (n) => `Hide ${n}`,
       goneTitle: (n) => (n === 1 ? "Clean up 1 release without a device" : `Clean up ${n} releases without a device`),
       goneInfo: "These entries no longer exist in Home Assistant.",
       thingsInfo: (n) => `The assistant sees ${n} devices and values. The lock shuts a device off completely: never by voice.`,
@@ -1164,7 +1166,7 @@ const TEXT = {
 };
 
 // Set by the release script together with manifest.json; compared with the server to spot a stale page.
-const PANEL_VERSION = "0.18.0";
+const PANEL_VERSION = "0.18.1";
 
 const KIND_ICON = {
   light: "💡", shading: "⛱️", window: "🪟", door: "🚪", socket: "🔌", switch: "🔘", heating: "🌡️", fan: "🌀",
@@ -2139,8 +2141,14 @@ class HauskartePanel extends HTMLElement {
       return `<div class="card"><h2>${ic("ai")} ${esc(v.advice)}</h2><p class="muted">${esc(a.at ? v.adviceNone : v.adviceInfo)}</p><div class="row">${ask}</div></div>`;
     return `<div class="card aicard"><h2>${ic("ai")} ${esc(v.advice)}</h2><p class="muted small">${esc(v.adviceTick)}</p>
       ${lines
-        .map((c) => `<label class="vrow"><input type="checkbox" checked data-vadvice="${c.gone ? "gone" : c.see ? "see" : "hide"}" data-ids="${esc(c.items.map((i) => i.entity_id).join(","))}">
-          <div class="ename"><b>${esc(c.gone ? v.goneTitle(c.items.length) : (c.see ? v.adviceSee : v.adviceHide)(c.items.map((i) => i.name)))}</b><span class="muted small">${esc(c.reason)}</span></div></label>`)
+        .map((c, n) => {
+          const ids = esc(c.items.map((i) => i.entity_id).join(","));
+          const chips = c.items.map((i) =>
+            `<button data-act="v-advice-no" data-ids="${esc(i.entity_id)}" class="chip small" title="${esc(v.adviceNo)}">${esc(i.name)} ${ic("close")}</button>`);
+          return `<div class="vrow"><input type="checkbox" id="vadv${n}" ${c.see ? "" : "checked"} data-vadvice="${c.see ? "see" : "hide"}" data-ids="${ids}">
+            <div class="ename"><label for="vadv${n}"><b>${esc(c.gone ? v.goneTitle(c.items.length) : (c.see ? v.adviceSee : v.adviceHide)(c.items.length))}</b> <span class="muted small">${esc(c.reason)}</span></label>
+              ${c.gone ? "" : `<div class="chips">${chips.join("")}</div>`}</div></div>`;
+        })
         .join("")}
       <div class="row vacts"><button data-act="v-advice-apply">${esc(v.adviceApply)}</button>${ask}</div></div>`;
   }
@@ -2427,13 +2435,13 @@ class HauskartePanel extends HTMLElement {
       case "v-advice":
         await this._ws("voice_advice");
         return true;
+      case "v-advice-no":
+        await this._ws("voice_advice_apply", { turn_down: el.dataset.ids.split(",") });
+        return true;
       case "v-advice-apply": {
-        const take = { see: [], hide: [], turn_down: [] };
-        this.shadowRoot.querySelectorAll("[data-vadvice]").forEach((box) => {
-          const ids = box.dataset.ids.split(",");
-          if (box.checked) take[box.dataset.vadvice === "see" ? "see" : "hide"].push(...ids);
-          else if (box.dataset.vadvice !== "gone") take.turn_down.push(...ids);
-        });
+        const take = { see: [], hide: [] };
+        this.shadowRoot.querySelectorAll("[data-vadvice]:checked").forEach((box) => take[box.dataset.vadvice].push(...box.dataset.ids.split(",")));
+        if (!take.see.length && !take.hide.length) return false;
         const r = await this._ws("voice_advice_apply", take);
         this._exposure = null;
         this._toast(this._t.applied(r.changes));

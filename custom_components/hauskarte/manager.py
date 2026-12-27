@@ -2696,6 +2696,14 @@ class HauskarteManager(VoiceMixin):
             self.groups(),
         )
 
+    def scene_names(self) -> list[dict]:
+        """The scenes the assistant may use, with every name they listen to; for templates of the user."""
+        return [
+            {"name": m["name"], "aliases": m["aliases"], "place": p["name"], "entity_ids": m["entity_ids"]}
+            for p in speech.mood_places(self._inventory(), self.groups(), exposed_only=True)
+            for m in p["moods"]
+        ]
+
     # --- speech: moods and the name check ----------------------------------------
 
     def _speech(self, inv: dict, groups: list[dict]) -> tuple[list, dict]:
